@@ -56,9 +56,8 @@ const JoyCon = (function () {
     const R = All.find(function (P) { return P && RightID.test(P.id); });
     if (!L || !R) return Original();
     const Out = All.slice();
-    const Merged = Merge(L, R);
-    Out[L.index] = Merged;
-    Out[R.index] = Merged; // game may track either index; satisfy both
+    Out[L.index] = null;         // hide L — game tracks R's index for P2
+    Out[R.index] = Merge(L, R); // merged controller lives at R's slot
     return Out;
   };
 })();
