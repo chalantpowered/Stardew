@@ -81,7 +81,7 @@ const Runtime = (function () {
     if (Release.Has("Framework/ArxNet.dll")) {
       try {
         const Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
-        console.log("[ArxNet] " + Link.Install());
+        console.log("[ArxNet] " + Link.Install() + " in " + Release.Version);
         const Tick = function () {
           try {
             Link.Tick();
@@ -94,6 +94,8 @@ const Runtime = (function () {
       } catch (Failure) {
         console.error("[ArxNet] could not load", Failure);
       }
+    } else {
+      console.log("[ArxNet] not in release " + Release.Version + "; local co-op link is off");
     }
     Phase("Start", 1);
 

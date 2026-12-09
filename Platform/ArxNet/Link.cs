@@ -241,6 +241,7 @@ public static partial class Link
     const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     static readonly FieldInfo MultiplayerField = typeof(Game1).GetField("multiplayer", Any);
     static readonly FieldInfo GameServerField = typeof(Server).GetField("gameServer", Any);
+    static readonly FieldInfo ServersField = typeof(GameServer).GetField("servers", Any);
     static readonly Type Runner = typeof(Game1).Assembly.GetType("StardewValley.GameRunner");
     static readonly FieldInfo RunnerInstance = Runner.GetField("instance", Any);
     static readonly FieldInfo RunnerGames = Runner.GetField("gameInstances", Any);
@@ -255,7 +256,7 @@ public static partial class Link
     public static string Install()
     {
         Ensure(null);
-        return "local co-op link installed";
+        return "local co-op link installed (" + typeof(Link).Assembly.GetName().Version + ")";
     }
 
     // Called by the page between frames, never inside a game update.
@@ -281,6 +282,17 @@ public static partial class Link
     static void Ensure(Game1 game)
     {
         if (!(MultiplayerField.GetValue(null) is ArxMultiplayer)) MultiplayerField.SetValue(null, new ArxMultiplayer());
+        if (Game1.server is GameServer Host && ServersField.GetValue(Host) is List<Server> Servers)
+        {
+            for (int Index = 0; Index < Servers.Count; Index++)
+            {
+                if (!(Servers[Index] is LidgrenServer)) continue;
+                var Fresh = new ArxServer(Host);
+                Fresh.initialize();
+                Servers[Index] = Fresh;
+                Console.WriteLine("[ArxNet] replaced the Lidgren server in instance " + (game?.instanceIndex.ToString() ?? "0"));
+            }
+        }
         if (Game1.client is LidgrenClient Old)
         {
             var Fresh = new ArxClient();

@@ -80,7 +80,16 @@
     return Cased.length > 220 ? Cased.slice(0, 217) + "..." : Cased;
   };
 
+  let Changes = 0;
   const Add = function (Level, Message, Abs, Mark) {
+    Changes += 1;
+    for (let Index = State.Lines.length - 1; Index >= Math.max(0, State.Lines.length - 40); Index--) {
+      const Seen = State.Lines[Index];
+      if (Seen.Text === Message && Seen.Level === Level) {
+        Seen.Times = (Seen.Times || 1) + 1;
+        return;
+      }
+    }
     Count += 1;
     State.Lines.push({ Abs: Abs, Wall: performance.timeOrigin + Abs, Level: Level, Text: Message, Id: Count, Mark: Mark });
     if (State.Lines.length > Keep) State.Lines.shift();
@@ -153,13 +162,13 @@
     if (Said) Swap(Said);
     const Log = Root.querySelector(".Log");
     const Last = State.Lines.length ? State.Lines[State.Lines.length - 1].Id : 0;
-    if (Log.dataset.last !== String(Last) || !Last) {
-      Log.dataset.last = String(Last);
+    if (Log.dataset.last !== String(Changes) || !Last) {
+      Log.dataset.last = String(Changes);
       const Stuck = Log.scrollHeight - Log.scrollTop - Log.clientHeight < 40;
       Log.textContent = "";
       for (const Line of State.Lines.slice(-Shown)) {
         const Row = Make("div");
-        Row.append(Make("i", "", Clock(Line.Abs) + " (" + Real(Line.Wall) + ")"), document.createTextNode(Line.Text));
+        Row.append(Make("i", "", Clock(Line.Abs) + " (" + Real(Line.Wall) + ")"), document.createTextNode(Line.Text + (Line.Times > 1 ? "  \u00d7" + Line.Times : "")));
         Log.append(Row);
       }
       if (Stuck) Log.scrollTop = Log.scrollHeight;
