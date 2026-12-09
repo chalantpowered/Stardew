@@ -56,8 +56,9 @@ const JoyCon = (function () {
     const R = All.find(function (P) { return P && RightID.test(P.id); });
     if (!L || !R) return Original();
     const Out = All.slice();
-    Out[L.index] = Merge(L, R);
-    Out[R.index] = null;
+    const Merged = Merge(L, R);
+    Out[L.index] = Merged;
+    Out[R.index] = Merged; // game may track either index; satisfy both
     return Out;
   };
 })();
