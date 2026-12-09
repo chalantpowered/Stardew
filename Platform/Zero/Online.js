@@ -1,14 +1,16 @@
-// Online co-op: Firebase finds the other player, WebRTC carries the game.
+// Online co-op, relayed through the Firebase Realtime Database.
 // The host opens a room under a six-letter code; a farmhand types that code into the
-// co-op menu's address box. Firebase only relays the connection offer and answer; game
-// traffic then flows browser to browser over a WebRTC data channel. Talks to Firebase
-// over its REST API, so the launcher needs no SDK.
+// co-op menu's address box. Each farmhand then has two lanes under the room,
+// joins/<uid>/up (farmhand to host) and joins/<uid>/down (host to farmhand). A sender
+// writes numbered frames into its lane; the receiver follows the lane over the REST event
+// stream, puts frames back in order, and deletes what it has read. Talks to Firebase over
+// its REST API, so the launcher needs no SDK.
 const Online = (function () {
   const Settings = (typeof Config !== "undefined" && Config.Online) || {};
   const Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const Chunk = 16 * 1024 - 1;
-  const High = 4 * 1024 * 1024;
-  const Low = 1024 * 1024;
+  // A frame part is at most this many bytes before base64; a batch write at most this many parts.
+  const Chunk = 192 * 1024;
+  const Batch = 24;
   const Store = "ArxOnlineIdentity";
   let Link = null;
 
@@ -17,7 +19,7 @@ const Online = (function () {
   };
 
   const Ready = function () {
-    return Boolean(Link && Settings.ApiKey && Settings.Database && typeof RTCPeerConnection === "function");
+    return Boolean(Link && Settings.ApiKey && Settings.Database);
   };
 
   // Anonymous Firebase sign-in, kept across visits so a player keeps one id.
@@ -80,25 +82,15 @@ const Online = (function () {
 
   const Now = { ".sv": "timestamp" };
 
-  // Follows a database path over server-sent events and hands each new copy of it to Change.
-  const Watch = function (Path, Change) {
-    let Tree = null;
+  // Follows a database path over server-sent events. Each change arrives as Event(Parts, Value):
+  // Parts is the changed location below Path, Value its new content (null when deleted).
+  const Watch = function (Path, Event) {
     let Stopped = false;
     let Abort = null;
-    const Place = function (Root, Parts, Value) {
-      if (!Parts.length) return Value;
-      const Node = Root && typeof Root === "object" ? Object.assign({}, Root) : {};
-      const Head = Parts[0];
-      const Next = Place(Node[Head], Parts.slice(1), Value);
-      if (Next === null || Next === undefined) delete Node[Head];
-      else Node[Head] = Next;
-      return Object.keys(Node).length ? Node : null;
-    };
     const Apply = function (Kind, Body) {
       const Parts = String(Body.path || "/").split("/").filter(Boolean);
-      if (Kind === "put") Tree = Place(Tree, Parts, Body.data);
-      else for (const Name of Object.keys(Body.data || {})) Tree = Place(Tree, Parts.concat(Name.split("/").filter(Boolean)), Body.data[Name]);
-      Change(Tree);
+      if (Kind === "put") return Event(Parts, Body.data);
+      for (const Name of Object.keys(Body.data || {})) Event(Parts.concat(Name.split("/").filter(Boolean)), Body.data[Name]);
     };
     const Run = async function () {
       while (!Stopped) {
@@ -124,8 +116,13 @@ const Online = (function () {
                 if (Line.startsWith("event:")) Kind = Line.slice(6).trim();
                 else if (Line.startsWith("data:")) Data += Line.slice(5).trim();
               }
-              if (Kind === "put" || Kind === "patch") Apply(Kind, JSON.parse(Data));
-              else if (Kind === "auth_revoked") Auth.Expires = 0;
+              if (Kind === "put" || Kind === "patch") {
+                try {
+                  Apply(Kind, JSON.parse(Data));
+                } catch (Failure) {
+                  console.error("[Online] event on", Path, "failed:", Failure);
+                }
+              } else if (Kind === "auth_revoked") Auth.Expires = 0;
               if (Kind === "auth_revoked" || Kind === "cancel") Control.abort();
             }
           }
@@ -143,97 +140,164 @@ const Online = (function () {
     };
   };
 
-  // Data channels: the C# side sends frames of any size; a channel message holds at most
-  // 16 KiB, so frames go out in parts, each led by one byte: 1 while more parts follow, 0 on the last.
+  const Encode = function (Bytes) {
+    let Text = "";
+    for (let At = 0; At < Bytes.length; At += 32768) Text += String.fromCharCode.apply(null, Bytes.subarray(At, At + 32768));
+    return btoa(Text);
+  };
+
+  const Decode = function (Text) {
+    const Raw = atob(Text);
+    const Bytes = new Uint8Array(Raw.length);
+    for (let At = 0; At < Raw.length; At++) Bytes[At] = Raw.charCodeAt(At);
+    return Bytes;
+  };
+
+  // Lane keys are zero-padded sequence numbers, so they sort in sending order.
+  const Key = function (Number) {
+    return String(Number).padStart(12, "0");
+  };
+
+  // One relayed connection: on the host one per farmhand, on a farmhand the one to the host.
+  // Out and In name this side's lanes, Lane the farmhand's folder under the room.
   const Peers = new Map();
 
-  const Notify = function (Name, Peer, Value) {
+  const Peer = function (Name, Lane, Out, In) {
+    const Made = {
+      Name: Name,
+      Lane: Lane,
+      Out: Out,
+      In: In,
+      Open: false,
+      Sent: 0,
+      Next: 0,
+      Waiting: [],
+      Busy: false,
+      Pending: new Map(),
+      Parts: [],
+      Read: [],
+      Early: [],
+      Heard: Date.now(),
+      Timer: 0,
+      Beat: 0,
+      Sweep: 0,
+      Unwatch: null
+    };
+    Peers.set(Name, Made);
+    Made.Beat = setInterval(function () {
+      if (Made.Open) Request("PATCH", Made.Lane, Made.Out === "up" ? { beatUp: Now } : { beatDown: Now }).catch(function () {});
+      if (Made.Open && Date.now() - Made.Heard > (Settings.Silence || 75000)) Drop(Made.Name, "The other player stopped answering.");
+    }, Settings.Beat || 20000);
+    Made.Sweep = setInterval(function () { Clean(Made); }, 1000);
+    return Made;
+  };
+
+  const Notify = function (Name, Who, Value) {
     if (!Link) return;
     try {
-      if (Name === "open") Link.PeerOpen(Peer);
-      else if (Name === "data") Link.PeerData(Peer, Value);
-      else Link.PeerClose(Peer, Value || "");
+      if (Name === "open") Link.PeerOpen(Who);
+      else if (Name === "data") Link.PeerData(Who, Value);
+      else Link.PeerClose(Who, Value || "");
     } catch (Failure) {
-      console.error("[Online] game rejected", Name, "for", Peer, Failure);
+      console.error("[Online] game rejected", Name, "for", Who, Failure);
     }
   };
 
-  const Drop = function (Peer, Reason, Quiet) {
-    const Entry = Peers.get(Peer);
+  const Drop = function (Name, Reason, Quiet) {
+    const Entry = Peers.get(Name);
     if (!Entry) return;
-    Peers.delete(Peer);
+    Peers.delete(Name);
     clearTimeout(Entry.Timer);
-    try { Entry.Channel && Entry.Channel.close(); } catch (Failure) {}
-    try { Entry.Connection.close(); } catch (Failure) {}
-    if (!Quiet) Notify("close", Peer, Reason);
-    Log(Peer, "closed:", Reason);
+    clearInterval(Entry.Beat);
+    clearInterval(Entry.Sweep);
+    if (Entry.Unwatch) Entry.Unwatch();
+    if (Entry.Out === "up") Request("DELETE", Entry.Lane).catch(function () {});
+    else Request("PATCH", Entry.Lane, { closed: true }).catch(function () {});
+    if (!Quiet) Notify("close", Name, Reason);
+    Log(Name, "closed:", Reason);
     Badge.Draw();
   };
 
-  const Pump = function (Entry) {
-    while (Entry.Waiting.length && Entry.Channel.readyState === "open" && Entry.Channel.bufferedAmount < High) {
-      Entry.Channel.send(Entry.Waiting.shift());
-    }
+  const Opened = function (Entry) {
+    if (Entry.Open) return;
+    Entry.Open = true;
+    clearTimeout(Entry.Timer);
+    Entry.Heard = Date.now();
+    Log(Entry.Name, "connected");
+    Notify("open", Entry.Name);
+    for (const Whole of Entry.Early.splice(0)) Notify("data", Entry.Name, Whole);
+    Badge.Draw();
   };
 
-  const Bind = function (Peer, Entry, Channel) {
-    Entry.Channel = Channel;
-    Channel.binaryType = "arraybuffer";
-    Channel.bufferedAmountLowThreshold = Low;
-    Channel.onbufferedamountlow = function () { Pump(Entry); };
-    Channel.onopen = function () {
-      clearTimeout(Entry.Timer);
-      Entry.Open = true;
-      Log(Peer, "connected");
-      Notify("open", Peer);
-      Badge.Draw();
-    };
-    Channel.onclose = function () { Drop(Peer, "The connection closed."); };
-    Channel.onmessage = function (Event) {
-      const Bytes = new Uint8Array(Event.data);
-      Entry.Parts.push(Bytes.subarray(1));
-      if (Bytes[0] === 1) return;
-      let Size = 0;
-      for (const Part of Entry.Parts) Size += Part.length;
-      const Whole = new Uint8Array(Size);
-      let At = 0;
-      for (const Part of Entry.Parts) {
-        Whole.set(Part, At);
-        At += Part.length;
-      }
-      Entry.Parts = [];
-      Notify("data", Peer, Whole);
-    };
-  };
-
-  const Connection = function (Peer) {
-    const Made = new RTCPeerConnection({ iceServers: Settings.Ice || [] });
-    const Entry = { Connection: Made, Channel: null, Parts: [], Waiting: [], Open: false, Timer: 0 };
-    Peers.set(Peer, Entry);
-    Made.onconnectionstatechange = function () {
-      if (Made.connectionState === "failed") Drop(Peer, "The connection to the other player failed. A strict network (some school, work or mobile networks) can block it.");
-    };
-    Entry.Timer = setTimeout(function () {
-      if (!Entry.Open) Drop(Peer, "The other player could not be reached in time.");
-    }, Settings.Connect || 30000);
-    return Entry;
-  };
-
-  // Offers and answers travel whole, after candidate gathering, so one database write each suffices.
-  const Gathered = function (Made) {
-    return new Promise(function (Resolve) {
-      if (Made.iceGatheringState === "complete") return Resolve();
-      const Done = function () {
-        if (Made.iceGatheringState !== "complete") return;
-        Made.removeEventListener("icegatheringstatechange", Done);
-        Resolve();
-      };
-      Made.addEventListener("icegatheringstatechange", Done);
-      setTimeout(Resolve, Settings.Gather || 5000);
+  // Writes queued parts, one batch in flight per peer, so they land in order.
+  const Flush = function (Entry) {
+    if (Entry.Busy || !Entry.Waiting.length || Peers.get(Entry.Name) !== Entry) return;
+    const Taken = Entry.Waiting.splice(0, Batch);
+    const Body = {};
+    for (const Item of Taken) Body[Item[0]] = Item[1];
+    Entry.Busy = true;
+    Request("PATCH", Entry.Lane + "/" + Entry.Out, Body).then(function () {
+      Entry.Busy = false;
+      Flush(Entry);
+    }, function (Failure) {
+      Entry.Busy = false;
+      Entry.Waiting = Taken.concat(Entry.Waiting);
+      Entry.Failures = (Entry.Failures || 0) + 1;
+      if (Entry.Failures > 5) return Drop(Entry.Name, "Sending failed: " + Failure.message);
+      setTimeout(function () { Flush(Entry); }, 500 * Entry.Failures);
     });
   };
 
-  // Hosting: one room at a time, under a fresh code.
+  // Frames go out as parts: "1" or "0" (more parts follow, or the last), then base64.
+  const Send = function (Name, Frame) {
+    const Entry = Peers.get(Name);
+    if (!Entry || !Entry.Open) return;
+    const Bytes = Frame instanceof Uint8Array ? Frame : Uint8Array.from(Frame);
+    for (let At = 0; At < Bytes.length; At += Chunk) {
+      const Last = At + Chunk >= Bytes.length;
+      Entry.Waiting.push([Key(Entry.Sent++), (Last ? "0" : "1") + Encode(Bytes.subarray(At, At + Chunk))]);
+    }
+    Flush(Entry);
+  };
+
+  // A part arrived on this side's inbound lane: deliver every frame that is now complete, in order.
+  const Arrive = function (Entry, Name, Value) {
+    if (typeof Value !== "string") return;
+    const Number = parseInt(Name, 10);
+    if (!(Number >= Entry.Next)) return;
+    Entry.Heard = Date.now();
+    Entry.Pending.set(Number, Value);
+    while (Entry.Pending.has(Entry.Next)) {
+      const Part = Entry.Pending.get(Entry.Next);
+      Entry.Pending.delete(Entry.Next);
+      Entry.Read.push(Key(Entry.Next));
+      Entry.Next++;
+      Entry.Parts.push(Decode(Part.slice(1)));
+      if (Part[0] === "1") continue;
+      let Size = 0;
+      for (const Piece of Entry.Parts) Size += Piece.length;
+      const Whole = new Uint8Array(Size);
+      let At = 0;
+      for (const Piece of Entry.Parts) {
+        Whole.set(Piece, At);
+        At += Piece.length;
+      }
+      Entry.Parts = [];
+      // Frames can outrun the open signal; hold them until the game knows the peer.
+      if (Entry.Open) Notify("data", Entry.Name, Whole);
+      else Entry.Early.push(Whole);
+    }
+  };
+
+  // Deletes the parts already read, in one write a second.
+  const Clean = function (Entry) {
+    if (!Entry.Read.length) return;
+    const Body = {};
+    for (const Name of Entry.Read.splice(0)) Body[Name] = null;
+    Request("PATCH", Entry.Lane + "/" + Entry.In, Body).catch(function () {});
+  };
+
+  // Hosting: one room at a time, under a fresh code. The host follows every farmhand's folder.
   let Room = null;
 
   const Code = function () {
@@ -241,51 +305,74 @@ const Online = (function () {
     return Array.from(Random, function (Value) { return Alphabet[Value % Alphabet.length]; }).join("");
   };
 
-  const Answer = async function (Uid, Offer) {
-    const Peer = "fb-" + Uid;
-    if (Peers.has(Peer)) Drop(Peer, "Replaced by a new connection.");
-    const Entry = Connection(Peer);
-    Entry.Connection.ondatachannel = function (Event) { Bind(Peer, Entry, Event.channel); };
-    await Entry.Connection.setRemoteDescription({ type: "offer", sdp: Offer });
-    await Entry.Connection.setLocalDescription(await Entry.Connection.createAnswer());
-    await Gathered(Entry.Connection);
-    if (!Room || Peers.get(Peer) !== Entry) return;
-    await Request("PUT", "rooms/" + Room.Code + "/joins/" + Uid + "/answer", Entry.Connection.localDescription.sdp);
-    Log("answered", Peer);
+  // One change below rooms/<code>/joins, seen by the host.
+  const Hosted = function (Opened_, Parts, Value) {
+    if (!Parts.length) {
+      for (const Uid of Object.keys(Value || {})) Hosted(Opened_, [Uid], Value[Uid]);
+      if (Value === null) for (const Name of Array.from(Peers.keys())) if (Name !== "host") Drop(Name, "The farmhand left.");
+      return;
+    }
+    const Uid = Parts[0];
+    const Name = "fb-" + Uid;
+    if (Parts.length === 1) {
+      if (Value === null) return Drop(Name, "The farmhand left.");
+      if (Value.hello && !Value.closed) {
+        const Existing = Peers.get(Name);
+        if (!Existing || Existing.At !== Value.hello) {
+          if (Existing) Drop(Name, "Replaced by a new connection.");
+          const Entry = Peer(Name, "rooms/" + Opened_.Code + "/joins/" + Uid, "down", "up");
+          Entry.At = Value.hello;
+          Log("farmhand knocking:", Uid);
+          Opened(Entry);
+          Request("PATCH", Entry.Lane, { ok: Value.hello }).catch(function (Failure) {
+            Drop(Name, "Could not let the farmhand in: " + Failure.message);
+          });
+        }
+      }
+      const Entry = Peers.get(Name);
+      if (Entry) {
+        Entry.Heard = Date.now();
+        for (const Part of Object.keys(Value.up || {})) Arrive(Entry, Part, Value.up[Part]);
+      }
+      return;
+    }
+    const Entry = Peers.get(Name);
+    if (!Entry) {
+      if (Parts[1] === "hello" && Value) Request("GET", "rooms/" + Opened_.Code + "/joins/" + Uid).then(function (Whole) { if (Whole) Hosted(Opened_, [Uid], Whole); }, function () {});
+      return;
+    }
+    Entry.Heard = Date.now();
+    if (Parts[1] === "up") {
+      if (Parts.length === 2) for (const Part of Object.keys(Value || {})) Arrive(Entry, Part, Value[Part]);
+      else Arrive(Entry, Parts[2], Value);
+    } else if (Parts[1] === "hello" && Value && Value !== Entry.At) {
+      Request("GET", "rooms/" + Opened_.Code + "/joins/" + Uid).then(function (Whole) { if (Whole) Hosted(Opened_, [Uid], Whole); }, function () {});
+    }
   };
 
   const Host = async function (Farm) {
     if (Room) Stop();
-    const Opened = { Code: "", Farm: Farm, Seen: new Set(), Unwatch: null, Beat: 0 };
-    Room = Opened;
+    const Opened_ = { Code: "", Farm: Farm, Unwatch: null, Beat: 0 };
+    Room = Opened_;
     try {
       await Account();
-      for (let Try = 0; Try < 8 && !Opened.Code; Try++) {
+      for (let Try = 0; Try < 8 && !Opened_.Code; Try++) {
         const Candidate = Code();
         const Existing = await Request("GET", "rooms/" + Candidate + "/host");
-        if (Existing === null) Opened.Code = Candidate;
+        if (Existing === null) Opened_.Code = Candidate;
       }
-      if (!Opened.Code) throw new Error("no free room code");
-      await Request("PUT", "rooms/" + Opened.Code, { host: Auth.Uid, farm: Farm, made: Now, seen: Now, version: 1 });
-      if (Room !== Opened) return void Request("DELETE", "rooms/" + Opened.Code).catch(function () {});
-      Opened.Beat = setInterval(function () {
-        Request("PATCH", "rooms/" + Opened.Code, { seen: Now }).catch(function (Failure) { Log("heartbeat failed:", Failure.message); });
+      if (!Opened_.Code) throw new Error("no free room code");
+      await Request("PUT", "rooms/" + Opened_.Code, { host: Auth.Uid, farm: Farm, made: Now, seen: Now, version: 2 });
+      if (Room !== Opened_) return void Request("DELETE", "rooms/" + Opened_.Code).catch(function () {});
+      Opened_.Beat = setInterval(function () {
+        Request("PATCH", "rooms/" + Opened_.Code, { seen: Now }).catch(function (Failure) { Log("heartbeat failed:", Failure.message); });
       }, Settings.Heartbeat || 60000);
-      Opened.Unwatch = Watch("rooms/" + Opened.Code + "/joins", function (Joins) {
-        for (const Uid of Object.keys(Joins || {})) {
-          const Join = Joins[Uid] || {};
-          const Mark = Uid + ":" + Join.at;
-          if (!Join.offer || Join.answer || Opened.Seen.has(Mark)) continue;
-          Opened.Seen.add(Mark);
-          Log("farmhand knocking:", Uid);
-          Answer(Uid, Join.offer).catch(function (Failure) { Log("answer failed:", Failure.message); Drop("fb-" + Uid, "Could not answer: " + Failure.message); });
-        }
-      });
-      Log("hosting", Farm, "as room", Opened.Code);
+      Opened_.Unwatch = Watch("rooms/" + Opened_.Code + "/joins", function (Parts, Value) { if (Room === Opened_) Hosted(Opened_, Parts, Value); });
+      Log("hosting", Farm, "as room", Opened_.Code);
       Badge.Draw();
     } catch (Failure) {
       console.error("[Online] could not open a room:", Failure);
-      if (Room === Opened) Room = null;
+      if (Room === Opened_) Room = null;
       Badge.Fail("Online room failed: " + (Failure.message || Failure));
     }
   };
@@ -293,72 +380,59 @@ const Online = (function () {
   const Stop = function () {
     const Closing = Room;
     Room = null;
+    for (const Name of Array.from(Peers.keys())) if (Name !== "host") Drop(Name, "The room closed.", true);
     if (Closing) {
       clearInterval(Closing.Beat);
       if (Closing.Unwatch) Closing.Unwatch();
-      if (Closing.Code) Request("DELETE", "rooms/" + Closing.Code).catch(function () {});
+      if (Closing.Code) setTimeout(function () { Request("DELETE", "rooms/" + Closing.Code).catch(function () {}); }, 500);
       Log("room", Closing.Code, "closed");
     }
-    for (const Peer of Array.from(Peers.keys())) if (Peer !== "host") Drop(Peer, "The room closed.", true);
     Badge.Draw();
   };
 
-  // Joining: offer to the host through the room, wait for the answer, then talk directly.
-  let Joining = null;
-
+  // Joining: knock on the room, wait for the host to let this player in, then relay.
   const Join = async function (Code) {
-    if (Joining) Joining();
     if (Peers.has("host")) Drop("host", "Replaced by a new connection.", true);
-    let Unwatch = null;
-    Joining = function () { if (Unwatch) Unwatch(); };
     try {
       await Account();
       const Owner = await Request("GET", "rooms/" + Code + "/host");
       if (!Owner) return Notify("close", "host", "No farm is open under the code " + Code + ".");
-      const Found = { farm: await Request("GET", "rooms/" + Code + "/farm") };
-      const Entry = Connection("host");
-      Bind("host", Entry, Entry.Connection.createDataChannel("arx", { ordered: true }));
-      await Entry.Connection.setLocalDescription(await Entry.Connection.createOffer());
-      await Gathered(Entry.Connection);
+      const Farm = await Request("GET", "rooms/" + Code + "/farm");
+      const Lane = "rooms/" + Code + "/joins/" + Auth.Uid;
+      const Entry = Peer("host", Lane, "up", "down");
+      const Hello = Date.now();
+      Entry.Timer = setTimeout(function () {
+        if (!Entry.Open) Drop("host", "The host did not answer. Is the farm still open?");
+      }, Settings.Connect || 30000);
+      await Request("DELETE", Lane).catch(function () {});
+      await Request("PUT", Lane, { hello: Hello });
       if (Peers.get("host") !== Entry) return;
-      await Request("PUT", "rooms/" + Code + "/joins/" + Auth.Uid, { offer: Entry.Connection.localDescription.sdp, at: Date.now() });
-      Log("knocking on", Found.farm || "a farm", "(" + Code + ")");
-      Unwatch = Watch("rooms/" + Code + "/joins/" + Auth.Uid + "/answer", function (Sdp) {
-        if (typeof Sdp !== "string" || Entry.Connection.remoteDescription) return;
-        Unwatch();
-        Entry.Connection.setRemoteDescription({ type: "answer", sdp: Sdp }).catch(function (Failure) {
-          Drop("host", "The host's answer was unusable: " + Failure.message);
-        });
+      Log("knocking on", Farm || "a farm", "(" + Code + ")");
+      Entry.Unwatch = Watch(Lane, function (Parts, Value) {
+        if (Peers.get("host") !== Entry) return;
+        if (!Parts.length) {
+          if (Value === null) {
+            if (Entry.Open) Drop("host", "The host closed the farm.");
+            return;
+          }
+          if (Value.closed) return Drop("host", "The host closed the connection.");
+          if (Value.ok === Hello) Opened(Entry);
+          Entry.Heard = Date.now();
+          for (const Part of Object.keys(Value.down || {})) Arrive(Entry, Part, Value.down[Part]);
+          return;
+        }
+        Entry.Heard = Date.now();
+        if (Parts[0] === "ok" && Value === Hello) Opened(Entry);
+        else if (Parts[0] === "closed" && Value) Drop("host", "The host closed the connection.");
+        else if (Parts[0] === "down") {
+          if (Parts.length === 1) for (const Part of Object.keys(Value || {})) Arrive(Entry, Part, Value[Part]);
+          else Arrive(Entry, Parts[1], Value);
+        }
       });
-      const Cleanup = function () {
-        if (Unwatch) Unwatch();
-        Request("DELETE", "rooms/" + Code + "/joins/" + Auth.Uid).catch(function () {});
-      };
-      Entry.Channel.addEventListener("open", Cleanup);
-      Entry.Channel.addEventListener("close", Cleanup);
     } catch (Failure) {
       console.error("[Online] join failed:", Failure);
       if (Peers.has("host")) Drop("host", "Could not join: " + (Failure.message || Failure));
       else Notify("close", "host", "Could not join: " + (Failure.message || Failure));
-    }
-  };
-
-  const Send = function (Peer, Frame) {
-    const Entry = Peers.get(Peer);
-    if (!Entry || !Entry.Open) return;
-    const Bytes = Frame instanceof Uint8Array ? Frame : Uint8Array.from(Frame);
-    try {
-      for (let At = 0; At < Bytes.length || At === 0; At += Chunk) {
-        const Part = Bytes.subarray(At, At + Chunk);
-        const Message = new Uint8Array(Part.length + 1);
-        Message[0] = At + Chunk < Bytes.length ? 1 : 0;
-        Message.set(Part, 1);
-        Entry.Waiting.push(Message);
-        if (!Bytes.length) break;
-      }
-      Pump(Entry);
-    } catch (Failure) {
-      Drop(Peer, "Sending failed: " + Failure.message);
     }
   };
 

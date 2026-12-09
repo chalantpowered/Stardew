@@ -38,12 +38,9 @@ const Config = {
     ApiKey: "AIzaSyBO_hyayOsrB6w4RqEehFEXdl3LivMwKIU",
     Database: "https://chalantzero-default-rtdb.firebaseio.com",
     Auth: "https://",
-    Ice: [
-      { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
-      { urls: "stun:stun.cloudflare.com:3478" }
-    ],
     Connect: 30000,
-    Gather: 5000,
+    Beat: 20000,
+    Silence: 75000,
     Heartbeat: 60000
   },
   Phases: {

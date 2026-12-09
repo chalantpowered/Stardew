@@ -14,21 +14,53 @@
           ".read": "auth != null",
           ".validate": "newData.isString() && newData.val().length <= 64"
         },
-        "made": { ".validate": "newData.isNumber()" },
-        "seen": { ".validate": "newData.isNumber() && newData.val() <= now" },
-        "version": { ".validate": "newData.isNumber()" },
+        "made": {
+          ".validate": "newData.isNumber()"
+        },
+        "seen": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "version": {
+          ".validate": "newData.isNumber()"
+        },
         "joins": {
           ".read": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid",
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && root.child('rooms').child($code).child('host').exists() && (auth.uid === $uid || root.child('rooms').child($code).child('host').val() === auth.uid)",
-            "offer": { ".validate": "newData.isString() && newData.val().length < 20000" },
-            "answer": { ".validate": "newData.isString() && newData.val().length < 20000" },
-            "at": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "hello": {
+              ".validate": "newData.isNumber() && auth.uid === $uid"
+            },
+            "ok": {
+              ".validate": "newData.isNumber()"
+            },
+            "closed": {
+              ".validate": "newData.isBoolean()"
+            },
+            "beatUp": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "beatDown": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "up": {
+              "$seq": {
+                ".validate": "$seq.matches(/^[0-9]{12}$/) && newData.isString() && newData.val().length <= 262200 && auth.uid === $uid"
+              }
+            },
+            "down": {
+              "$seq": {
+                ".validate": "$seq.matches(/^[0-9]{12}$/) && newData.isString() && newData.val().length <= 262200 && root.child('rooms').child($code).child('host').val() === auth.uid"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
-        "$other": { ".validate": false }
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }
