@@ -102,13 +102,6 @@
   Arx.Lines.forEach(Take);
   Arx.Listen = Take;
 
-  const Visible = function () {
-    const Cover = document.getElementById("Cover");
-    if (!Cover || Cover.classList.contains("Out")) return false;
-    const Look = getComputedStyle(Cover);
-    return Look.display !== "none" && Number(Look.opacity) > 0.05;
-  };
-
   const Make = function (Tag, Class, Content) {
     const Node = document.createElement(Tag);
     if (Class) Node.className = Class;
@@ -183,10 +176,7 @@
       Root.querySelectorAll(".Stamp span").forEach(function (Face) { Face.classList.remove("On"); Face.textContent = ""; });
       Draw();
       requestAnimationFrame(function () { Root.classList.add("Open"); });
-      Timer = setInterval(function () {
-        if (!Visible()) return Toggle(false);
-        Draw();
-      }, 120);
+      Timer = setInterval(Draw, 120);
     } else {
       Root.classList.remove("Open");
       clearInterval(Timer);
@@ -202,7 +192,6 @@
     if (Event.ctrlKey || Event.metaKey || Event.altKey) return;
     const Target = Event.target;
     if (Target && /^(INPUT|TEXTAREA)$/.test(Target.tagName)) return;
-    if (!Visible()) return;
     if (Event.key === "/") {
       Event.preventDefault();
       Event.stopImmediatePropagation();

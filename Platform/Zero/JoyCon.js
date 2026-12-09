@@ -1,6 +1,12 @@
 const JoyCon = (function () {
-  const LeftID = /joy-con l/i;
-  const RightID = /joy-con r/i;
+  const LeftID = /joy-con \(?l\)?|product: ?2006|057e-2006/i;
+  const RightID = /joy-con \(?r\)?|product: ?2007|057e-2007/i;
+
+  window.addEventListener("gamepadconnected", function (Event) {
+    const Pad = Event.gamepad;
+    const Side = LeftID.test(Pad.id) ? "left" : RightID.test(Pad.id) ? "right" : "not a Joy-Con";
+    console.log("[JoyCon] connected #" + Pad.index + " \"" + Pad.id + "\" mapping=" + (Pad.mapping || "none") + " buttons=" + Pad.buttons.length + " axes=" + Pad.axes.length + " → " + Side);
+  });
   const Rest = { pressed: false, touched: false, value: 0 };
 
   const B = function (Pad, I) {
@@ -56,6 +62,7 @@ const JoyCon = (function () {
     if (Down.length) console.log("[JoyCon] " + Pad.id + " #" + Pad.index + " mapping=" + Pad.mapping + " pressed " + Key);
   };
 
+  let Paired = false;
   const Original = navigator.getGamepads.bind(navigator);
 
   navigator.getGamepads = function () {
@@ -65,6 +72,10 @@ const JoyCon = (function () {
     if (L) Trace(L);
     if (R) Trace(R);
     if (!L || !R) return All;
+    if (!Paired) {
+      Paired = true;
+      console.log("[JoyCon] merged #" + L.index + " + #" + R.index + " → P2 controller at #" + Math.max(L.index, R.index));
+    }
     const Low = Math.min(L.index, R.index);
     const High = Math.max(L.index, R.index);
     const Out = All.slice();
