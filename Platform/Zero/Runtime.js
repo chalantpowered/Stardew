@@ -78,6 +78,23 @@ const Runtime = (function () {
     Phase("Start", 0.5);
     await Engine.runMain();
     await Bridge.PreInit();
+    if (Release.Has("Framework/ArxNet.dll")) {
+      try {
+        const Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
+        console.log("[ArxNet] " + Link.Install());
+        const Tick = function () {
+          try {
+            Link.Tick();
+          } catch (Failure) {
+            console.error("[ArxNet] tick failed", Failure);
+          }
+          requestAnimationFrame(Tick);
+        };
+        requestAnimationFrame(Tick);
+      } catch (Failure) {
+        console.error("[ArxNet] could not load", Failure);
+      }
+    }
     Phase("Start", 1);
 
     try {

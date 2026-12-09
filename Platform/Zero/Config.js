@@ -9,7 +9,7 @@ const Config = {
     Pace: 2500
   },
   Product: "Stardew",
-  Shipped: "26.12.3",
+  Shipped: "26.12.4",
   Source: {
     Repo: "chalantpowered/Stardew",
     Branch: "main",
