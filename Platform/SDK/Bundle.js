@@ -65,6 +65,7 @@ Test("the real repository builds, and its signed release matches the shipped ver
   const Envelope = JSON.parse(Fs.readFileSync(Path.join(Root, "Latest.json"), "utf8"));
   const Public = Crypto.createPublicKey({ key: Config.Source.Key, format: "jwk" });
   Assert.equal(Crypto.verify("sha256", Buffer.from(Envelope.Manifest), { key: Public, dsaEncoding: "ieee-p1363" }, Buffer.from(Envelope.Signature, "base64")), true);
-  const Shipped = Path.join(Root, "Platform", "Releases", "26", "12", "1", "Signed.json");
+  const Parts = Config.Shipped.split(".");
+  const Shipped = Path.join(Root, "Platform", "Releases", Parts[0], Parts[1], Parts[2], "Signed.json");
   Assert.equal(JSON.parse(JSON.parse(Fs.readFileSync(Shipped, "utf8")).Manifest).Version, Config.Shipped);
 });

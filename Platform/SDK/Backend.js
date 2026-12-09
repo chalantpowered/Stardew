@@ -264,6 +264,37 @@ Test("the shipped release seeds a new device and its files download on first sta
   Assert.equal(State.Hits.some(function (Hit) { return Hit.startsWith("Two:Platform"); }), true);
 });
 
+Test("a launcher shipping a newer release updates to it even when every mirror announces an older one", async function () {
+  const State = World(Good);
+  const Store = Memory();
+  await Engine(State, Store, Good.Key).Run();
+  const Stale = Fs.readFileSync(Path.join(State.Base, "Latest.json"));
+  Write(State.Base, "26.12.2", { "Framework/Lib.wasm": Buffer.from("wasm-two") });
+  Sign(State.Base, Good);
+  const Envelope = Fs.readFileSync(Path.join(State.Base, "Latest.json"), "utf8");
+  Fs.writeFileSync(Path.join(State.Base, "Latest.json"), Stale);
+  const Release = await Engine(State, Store, Good.Key, { Baseline: function () { return { Envelope: Envelope }; } }).Run();
+  Assert.equal(Release.Version, "26.12.2");
+  Assert.equal(Release.Origin, "Network");
+  const Record = JSON.parse(JSON.parse(Store.Map.get("Current").Envelope).Manifest);
+  Assert.equal(Record.Version, "26.12.2");
+});
+
+Test("a shipped release whose files cannot be fetched falls back to the saved one", async function () {
+  const State = World(Good);
+  const Store = Memory();
+  await Engine(State, Store, Good.Key).Run();
+  const Stale = Fs.readFileSync(Path.join(State.Base, "Latest.json"));
+  Write(State.Base, "26.12.2", { "Framework/Lib.wasm": Buffer.from("wasm-two") });
+  Sign(State.Base, Good);
+  const Envelope = Fs.readFileSync(Path.join(State.Base, "Latest.json"), "utf8");
+  Fs.writeFileSync(Path.join(State.Base, "Latest.json"), Stale);
+  Fs.rmSync(Path.join(State.Base, "Platform/Releases/26/12/2/Framework/Lib.wasm"));
+  const Release = await Engine(State, Store, Good.Key, { Baseline: function () { return { Envelope: Envelope }; } }).Run();
+  Assert.equal(Release.Version, "26.12.1");
+  Assert.equal(Release.Origin, "Fallback");
+});
+
 Test("a damaged saved file is caught when it is opened", async function () {
   const State = World(Good);
   const Store = Memory();

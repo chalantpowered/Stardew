@@ -399,6 +399,18 @@ const Backend = (function () {
       }
     };
 
+    // The release built into this launcher, without saving it.
+    const Shipped = async function () {
+      const Held = Packed();
+      if (!Held) return null;
+      try {
+        return await Read(Held.Envelope);
+      } catch (Failure) {
+        Log("shipped release unusable", Failure && Failure.message);
+        return null;
+      }
+    };
+
     const Owned = async function () {
       try {
         return new Set(await Store.Keys());
@@ -451,6 +463,13 @@ const Backend = (function () {
       } catch (Failure) {
         Causes = Failure.Causes || [];
         Log("no manifest", Failure.message);
+      }
+      // A launcher carrying a newer release than the mirrors announce (or than this
+      // device holds) treats it as the update, so stale mirrors cannot hold it back.
+      const Bundled = Saved ? await Shipped() : null;
+      if (Bundled && Compare(Bundled.Manifest.Version, Saved.Manifest.Version) > 0 && (!Found || Compare(Bundled.Manifest.Version, Found.Manifest.Version) > 0)) {
+        Log("shipped release is newer", Bundled.Manifest.Version);
+        Found = Bundled;
       }
       if (Found && Saved && Compare(Found.Manifest.Version, Saved.Manifest.Version) < 0) {
         Log("older manifest ignored", Found.Manifest.Version, "<", Saved.Manifest.Version);
