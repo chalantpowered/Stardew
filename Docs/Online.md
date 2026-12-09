@@ -18,7 +18,7 @@ All online traffic goes through the Firebase Realtime Database over its REST API
 2. A farmhand writes `joins/<uid>/hello`. The host answers with `ok` and opens the connection.
 3. Each farmhand has two lanes. The farmhand writes numbered parts to `up`; the host writes to `down`. Every game frame is base64 text, split into parts of up to 192 KiB. A side keeps one write in flight per lane and batches whatever queued up meanwhile, so parts land in order.
 4. The receiver rebuilds frames in sequence and deletes the parts it has read, once a second, so the database stays small.
-5. Both sides write a heartbeat every 20 seconds. After 75 seconds of silence the connection is dropped.
+5. Both sides write a heartbeat every 20 seconds. After five minutes of silence the connection is dropped. A host saving the day sends nothing until the save ends. Time a page spends frozen doesn't count against the other player.
 
 Room codes skip characters that look alike (0/O, 1/I/L). The host refreshes the room every minute. A room that hasn't been refreshed for ten minutes can be taken over by a new host. Closing the room deletes it and everything under it.
 

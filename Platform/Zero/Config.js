@@ -40,7 +40,8 @@ const Config = {
     Auth: "https://",
     Connect: 30000,
     Beat: 20000,
-    Silence: 75000,
+    // A host saving the day sends nothing until the save ends, so allow a slow save.
+    Silence: 300000,
     Heartbeat: 60000
   },
   Phases: {

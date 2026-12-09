@@ -184,10 +184,17 @@ const Online = (function () {
       Unwatch: null
     };
     Peers.set(Name, Made);
+    const Every = Settings.Beat || 20000;
+    let Last = Date.now();
     Made.Beat = setInterval(function () {
+      const Moment = Date.now();
+      // Saving the day can freeze this page for a long while. Time spent frozen is not the
+      // other player's silence: their messages are still queued behind the freeze.
+      if (Moment - Last > Every * 2) Made.Heard = Moment;
+      Last = Moment;
       if (Made.Open) Request("PATCH", Made.Lane, Made.Out === "up" ? { beatUp: Now } : { beatDown: Now }).catch(function () {});
-      if (Made.Open && Date.now() - Made.Heard > (Settings.Silence || 75000)) Drop(Made.Name, "The other player stopped answering.");
-    }, Settings.Beat || 20000);
+      if (Made.Open && Moment - Made.Heard > (Settings.Silence || 300000)) Drop(Made.Name, "The other player stopped answering.");
+    }, Every);
     Made.Sweep = setInterval(function () { Clean(Made); }, 1000);
     return Made;
   };
