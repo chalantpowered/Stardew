@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -264,7 +263,8 @@ public static partial class Link
     public static void Tick()
     {
         var Instance = RunnerInstance.GetValue(null);
-        var Games = Instance == null ? null : (ICollection)RunnerGames.GetValue(Instance);
+        // The shipped System.Runtime is trimmed and does not forward ICollection, so use the concrete list.
+        var Games = Instance == null ? null : RunnerGames.GetValue(Instance) as List<Game1>;
         int Now = Games?.Count ?? 1;
         if (Now != Instances)
         {

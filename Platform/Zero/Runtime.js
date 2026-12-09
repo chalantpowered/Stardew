@@ -78,20 +78,13 @@ const Runtime = (function () {
     Phase("Start", 0.5);
     await Engine.runMain();
     await Bridge.PreInit();
+    let Link = null;
     if (Release.Has("Framework/ArxNet.dll")) {
       try {
-        const Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
+        Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
         console.log("[ArxNet] " + Link.Install() + " in " + Release.Version);
-        const Tick = function () {
-          try {
-            Link.Tick();
-          } catch (Failure) {
-            console.error("[ArxNet] tick failed", Failure);
-          }
-          requestAnimationFrame(Tick);
-        };
-        requestAnimationFrame(Tick);
       } catch (Failure) {
+        Link = null;
         console.error("[ArxNet] could not load", Failure);
       }
     } else {
@@ -153,6 +146,19 @@ const Runtime = (function () {
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(Event.code)) Event.preventDefault();
     });
     Options.Opened();
+    if (Link) {
+      // Ticks between frames once the game runs; one failure stops the link instead of repeating every frame.
+      const Tick = function () {
+        try {
+          Link.Tick();
+        } catch (Failure) {
+          console.error("[ArxNet] tick failed; local co-op link stopped", Failure);
+          return;
+        }
+        requestAnimationFrame(Tick);
+      };
+      requestAnimationFrame(Tick);
+    }
     try {
       await Bridge.MainLoop();
     } catch (Failure) {
