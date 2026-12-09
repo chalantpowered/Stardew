@@ -14,8 +14,12 @@ public static class Title
     const int Height = 58;
     const int Gap = 8;
 
+    public const string JoinPrompt = "Enter the host's farm code";
+
     public static void Ensure()
     {
+        // The co-op menu's join box asks for an IP address; online it takes the host's farm code.
+        if (TitleMenu.subMenu is TitleTextInputMenu Input && Input.context == "join_menu" && Input.title != JoinPrompt) Input.title = JoinPrompt;
         if (!(Game1.activeClickableMenu is TitleMenu Menu) || Menu.buttons == null || Menu.titleButtonsTexture == null) return;
         if (Menu.buttons.Any(Button => Button.name == "Co-op")) return;
         var New = Menu.buttons.FirstOrDefault(Button => Button.name == "New");
