@@ -1,0 +1,35 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".write": "auth != null && (data.exists() && data.child('seen').val() > now - 600000 ? data.child('host').val() === auth.uid && (!newData.exists() || newData.child('host').val() === auth.uid) : newData.child('host').val() === auth.uid)",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && newData.hasChildren(['host', 'seen'])",
+        "host": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "farm": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "made": { ".validate": "newData.isNumber()" },
+        "seen": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "version": { ".validate": "newData.isNumber()" },
+        "joins": {
+          ".read": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('rooms').child($code).child('host').exists() && (auth.uid === $uid || root.child('rooms').child($code).child('host').val() === auth.uid)",
+            "offer": { ".validate": "newData.isString() && newData.val().length < 20000" },
+            "answer": { ".validate": "newData.isString() && newData.val().length < 20000" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

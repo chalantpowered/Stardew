@@ -83,6 +83,7 @@ const Runtime = (function () {
       try {
         Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
         console.log("[ArxNet] " + Link.Install() + " in " + Release.Version);
+        if (typeof Online !== "undefined") Online.Attach(Link);
       } catch (Failure) {
         Link = null;
         console.error("[ArxNet] could not load", Failure);

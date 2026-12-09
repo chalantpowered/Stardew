@@ -9,7 +9,7 @@ const Config = {
     Pace: 2500
   },
   Product: "Stardew",
-  Shipped: "26.12.6",
+  Shipped: "26.12.7",
   Source: {
     Repo: "chalantpowered/Stardew",
     Branch: "main",
@@ -31,6 +31,20 @@ const Config = {
     Parallel: 4,
     Watchdog: 120000,
     Limit: 33554432
+  },
+  // Online co-op through the owner's Firebase project (see Docs/Online.md). Both values are
+  // public identifiers, safe to ship; the database rules are what protect the rooms.
+  Online: {
+    ApiKey: "AIzaSyBO_hyayOsrB6w4RqEehFEXdl3LivMwKIU",
+    Database: "https://chalantzero-default-rtdb.firebaseio.com",
+    Auth: "https://",
+    Ice: [
+      { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+      { urls: "stun:stun.cloudflare.com:3478" }
+    ],
+    Connect: 30000,
+    Gather: 5000,
+    Heartbeat: 60000
   },
   Phases: {
     Check: [0, 0.04],

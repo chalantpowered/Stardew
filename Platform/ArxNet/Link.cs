@@ -11,7 +11,8 @@ using StardewValley.Network;
 
 namespace ArxNet;
 
-// One player's connection to the host: two byte queues in memory.
+// One player's connection to the host: two byte queues. Local pipes stay in memory;
+// remote pipes are flushed to the page each tick and filled by it (see Wire).
 public sealed class Pipe
 {
     public readonly string Id;
@@ -19,10 +20,23 @@ public sealed class Pipe
     public readonly Queue<byte[]> ToClient = new();
     public bool Open = true;
 
-    public Pipe(string id)
+    // The page's peer id for an online pipe, null for a split-screen one.
+    public readonly string Remote;
+    // True on the host's end of an online pipe, false on a farmhand's.
+    public readonly bool ServerSide;
+    // Online pipes carry nothing until the page reports the channel open.
+    public bool Live;
+
+    public Pipe(string id, string remote = null, bool serverSide = false)
     {
         Id = id;
+        Remote = remote;
+        ServerSide = serverSide;
+        Live = remote == null;
     }
+
+    public Queue<byte[]> Outbox => ServerSide ? ToClient : ToServer;
+    public Queue<byte[]> Inbox => ServerSide ? ToServer : ToClient;
 
     public static byte[] Pack(OutgoingMessage message)
     {
@@ -44,6 +58,7 @@ public static class Hub
 {
     public static ArxServer Server;
     public static readonly List<Pipe> Waiting = new();
+    public static readonly Dictionary<string, Pipe> Remote = new();
     static int Count;
 
     public static Pipe Dial()
@@ -71,7 +86,7 @@ public class ArxServer : Server
     public override void initialize()
     {
         Hub.Server = this;
-        Console.WriteLine("[ArxNet] local server up");
+        Console.WriteLine("[ArxNet] server up");
     }
 
     public override void setPrivacy(ServerPrivacy privacy) { }
@@ -83,7 +98,7 @@ public class ArxServer : Server
         Peers.Clear();
         Introduced.Clear();
         if (Hub.Server == this) Hub.Server = null;
-        Console.WriteLine("[ArxNet] local server stopped");
+        Console.WriteLine("[ArxNet] server stopped");
     }
 
     public override bool connected() => true;
@@ -178,15 +193,52 @@ public class ArxServer : Server
     }
 }
 
+// A farmhand's connection: to the split-screen host in memory, or to an online room by code.
 public class ArxClient : Client
 {
+    readonly string Room;
     Pipe Line;
+    bool Reached;
+
+    public ArxClient(string room = null)
+    {
+        Room = room;
+    }
 
     protected override void connectImpl()
     {
-        Line = Hub.Dial();
+        if (Room == null)
+        {
+            Line = Hub.Dial();
+            hasHandshaked = true;
+            Console.WriteLine("[ArxNet] " + Line.Id + " dialing the host");
+            return;
+        }
+        if (Hub.Remote.TryGetValue(Wire.HostPeer, out var Stale)) Stale.Open = false;
+        Line = new Pipe("online", Wire.HostPeer, serverSide: false);
+        Hub.Remote[Wire.HostPeer] = Line;
+        Wire.Client = this;
+        connectionMessage = "Finding farm " + Room + "...";
+        Console.WriteLine("[ArxNet] joining online farm " + Room);
+        if (!Wire.Join(Room)) Fail("Online play is not set up in this launcher.");
+    }
+
+    // Called by Wire when the page reports the host's channel open.
+    public void Opened()
+    {
+        Reached = true;
         hasHandshaked = true;
-        Console.WriteLine("[ArxNet] " + Line.Id + " dialing the host");
+        connectionMessage = null;
+        timeoutTime = null;
+        Console.WriteLine("[ArxNet] reached online farm " + Room);
+    }
+
+    // Called by Wire when the page reports the host's channel closed or never opened.
+    public void Fail(string reason)
+    {
+        if (Line != null) Line.Open = false;
+        if (!Reached) connectionMessage = reason;
+        Console.WriteLine("[ArxNet] online farm " + Room + ": " + reason);
     }
 
     protected override void receiveMessagesImpl()
@@ -194,9 +246,15 @@ public class ArxClient : Client
         if (Line == null) return;
         if (!Line.Open)
         {
-            if (pendingDisconnect == Multiplayer.DisconnectType.None) pendingDisconnect = Multiplayer.DisconnectType.HostLeft;
+            if (Room == null || Reached)
+            {
+                if (pendingDisconnect == Multiplayer.DisconnectType.None) pendingDisconnect = Multiplayer.DisconnectType.HostLeft;
+            }
+            // An online join that never connected keeps its message on screen until the player backs out.
+            else timeoutTime = null;
             return;
         }
+        if (!Line.Live) return;
         while (Line.ToClient.Count > 0)
         {
             timeoutTime = null;
@@ -212,11 +270,12 @@ public class ArxClient : Client
     public override void disconnect(bool neatly = true)
     {
         if (Line != null) Line.Open = false;
+        if (Wire.Client == this) Wire.Client = null;
         connectionMessage = null;
     }
 
     public override string getUserID() => Line?.Id ?? "";
-    protected override string getHostUserName() => "localhost";
+    protected override string getHostUserName() => Room ?? "localhost";
     public override float GetPingToHost() => 0;
 }
 
@@ -228,9 +287,10 @@ public class ArxMultiplayer : Multiplayer
         return base.InitServer(server);
     }
 
+    // The co-op menu's "join by address" box builds a Lidgren client; a room code there means online.
     public override Client InitClient(Client client)
     {
-        if (client is LidgrenClient) return base.InitClient(new ArxClient());
+        if (client is LidgrenClient Lidgren) return base.InitClient(new ArxClient(Wire.RoomCode(Lidgren.address)));
         return base.InitClient(client);
     }
 }
@@ -255,7 +315,7 @@ public static partial class Link
     public static string Install()
     {
         Ensure(null);
-        return "local co-op link installed (" + typeof(Link).Assembly.GetName().Version + ")";
+        return "co-op link installed (" + typeof(Link).Assembly.GetName().Version + ")";
     }
 
     // Called by the page between frames, never inside a game update.
@@ -271,12 +331,9 @@ public static partial class Link
             Console.WriteLine("[ArxNet] split-screen instances " + Instances + " -> " + Now);
             Instances = Now;
         }
-        if (Now <= 1)
-        {
-            Ensure(null);
-            return;
-        }
-        RunnerEach.Invoke(Instance, new object[] { (Action<Game1>)Ensure });
+        if (Now <= 1) Ensure(null);
+        else RunnerEach.Invoke(Instance, new object[] { (Action<Game1>)Ensure });
+        Wire.Flush();
     }
 
     static void Ensure(Game1 game)
@@ -295,17 +352,44 @@ public static partial class Link
         }
         if (Game1.client is LidgrenClient Old)
         {
-            var Fresh = new ArxClient();
+            var Fresh = new ArxClient(Wire.RoomCode(Old.address));
             Game1.client = Fresh;
             Replace(Game1.activeClickableMenu, Old, Fresh);
             Replace(TitleMenu.subMenu, Old, Fresh);
             if (Old.connectionStarted) Fresh.connect();
             Console.WriteLine("[ArxNet] replaced a Lidgren client in instance " + (game?.instanceIndex.ToString() ?? "0"));
         }
+        if (game == null || game.instanceIndex == 0)
+        {
+            Title.Ensure();
+            Wire.Advertise();
+        }
     }
 
     static void Replace(IClickableMenu menu, Client old, Client fresh)
     {
         if (menu is FarmhandMenu Farmhands && Farmhands.client == old) Farmhands.client = fresh;
+    }
+
+    // The page reports an online peer's channel open: a farmhand on the host, or the host on a farmhand.
+    [JSExport]
+    public static void PeerOpen(string peer)
+    {
+        try { Wire.Opened(peer); }
+        catch (Exception Failure) { Console.WriteLine("[ArxNet] peer open failed: " + Failure); }
+    }
+
+    [JSExport]
+    public static void PeerData(string peer, byte[] frame)
+    {
+        try { Wire.Received(peer, frame); }
+        catch (Exception Failure) { Console.WriteLine("[ArxNet] peer data failed: " + Failure); }
+    }
+
+    [JSExport]
+    public static void PeerClose(string peer, string reason)
+    {
+        try { Wire.Closed(peer, reason); }
+        catch (Exception Failure) { Console.WriteLine("[ArxNet] peer close failed: " + Failure); }
     }
 }
