@@ -50,13 +50,37 @@ const Motion = (function () {
   const Meter = function (Fill) {
     let Real = 0;
     let Level = 0;
+    let Shown = 0;
+    let Last = 0;
+    let Frame = 0;
+    const Ease = function (Now) {
+      Frame = 0;
+      const Step = Last ? Math.min(100, Now - Last) : 16;
+      Last = Now;
+      Shown += (Level - Shown) * (1 - Math.exp(-Step / 160));
+      if (Math.abs(Level - Shown) < 0.00005) Shown = Level;
+      Fill.style.width = (Shown * 100).toFixed(4) + "%";
+      if (Shown !== Level) Frame = requestAnimationFrame(Ease);
+      else Last = 0;
+    };
+    const Push = function () {
+      if (typeof requestAnimationFrame !== "function") {
+        Shown = Level;
+        Fill.style.width = (Level * 100).toFixed(2) + "%";
+      } else if (!Frame) Frame = requestAnimationFrame(Ease);
+    };
     return {
       Real: function (Fraction) {
         Real = Math.max(Real, Fraction);
       },
       Draw: function (Now, Zero, Total) {
         Level = Math.max(Level, Math.min(Real, Math.min(1, Math.max(0, (Now - Zero) / Total))));
-        Fill.style.width = (Level * 100).toFixed(2) + "%";
+        Push();
+      },
+      Finish: function () {
+        Real = 1;
+        Level = 1;
+        Push();
       }
     };
   };

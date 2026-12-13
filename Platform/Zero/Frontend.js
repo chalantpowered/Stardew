@@ -132,7 +132,7 @@ const Frontend = (function () {
         Opened: function () {
           Opened = true;
           clearInterval(Ticker);
-          Fill.style.width = "100%";
+          Meter.Finish();
           setTimeout(function () {
             Cover.classList.add("Out");
             setTimeout(function () { Cover.style.display = "none"; }, Config.Motion.Dissolve + 50);

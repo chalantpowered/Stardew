@@ -12,7 +12,7 @@
 #Cover { --Appear: 600ms; --Fade: 520ms; --Dim: 520ms; --Ramp: 200ms; --Dissolve: 700ms; }
 #Cover > * { opacity: 0; transition: opacity var(--Appear) ease; }
 #Cover.Shown > * { opacity: 1; }
-#Cover .Track i { transition: width var(--Ramp) linear, background-color var(--Dim) ease; }
+#Cover .Track i { transition: background-color var(--Dim) ease; }
 #Cover.Out { opacity: 0; transition: opacity var(--Dissolve) ease; pointer-events: none; }
 #Edition { display: inline-grid; vertical-align: top; }
 #Edition > span { grid-area: 1 / 1; opacity: 0; transition: opacity var(--Fade) ease; }
@@ -27,8 +27,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 #Cover .Logo img { display: block; width: min(122px, 24.5vw); height: auto; max-height: 80px; object-fit: contain; }
 #Cover .Track { width: min(207px, 41.3vw); height: 8px; background: #0f0f0f; border-radius: 999px; overflow: hidden; }
 #Cover .Track i { display: block; height: 6px; width: 0; margin: 1px; background: #FCDC9F; border-radius: 999px; max-width: calc(100% - 2px); }
-#Corner { position: absolute; left: 17px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; color: #7a7a7a; }
-#Note { position: absolute; right: 20px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; color: #7a7a7a; white-space: nowrap; }
+#Corner { position: absolute; left: 17px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; color: #0f0f0f; }
+#Note { position: absolute; right: 20px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; color: #0f0f0f; white-space: nowrap; }
 </style>
 </head>
 <body>
