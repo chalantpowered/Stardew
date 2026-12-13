@@ -78,7 +78,6 @@ const JoyCon = (function () {
     const Key = Down.join(",");
     if (Last[Index] === Key) return;
     Last[Index] = Key;
-    if (Down.length) console.log("[JoyCon] slot " + Index + " \"" + Pad.id + "\" pressed " + Key);
   };
 
   navigator.getGamepads = function () {
@@ -127,6 +126,5 @@ const JoyCon = (function () {
 
   Listen("gamepadconnected", function (Event) {
     const Pad = Event.gamepad;
-    console.log("[JoyCon] connected \"" + Pad.id + "\" buttons=" + Pad.buttons.length + " → P2 slot " + Slot(Pad));
   });
 })();

@@ -57,7 +57,7 @@ const Reserved = new Set([
   "AudioContext","AudioBuffer","AudioNode","GainNode","AnalyserNode","OscillatorNode",
   "WebGL2RenderingContext","WebGLRenderingContext","OffscreenCanvas",
   "module","exports","require","__dirname","__filename","process","global","Buffer",
-  "Arx","ArxConsole",
+  "Arx",
 ]);
 
 // Tokenize JS source into typed tokens

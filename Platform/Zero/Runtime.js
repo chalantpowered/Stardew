@@ -82,14 +82,12 @@ const Runtime = (function () {
     if (Release.Has("Framework/ArxNet.dll")) {
       try {
         Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
-        console.log("[ArxNet] " + Link.Install() + " in " + Release.Version);
+        Link.Install();
         if (typeof Online !== "undefined") Online.Attach(Link);
       } catch (Failure) {
         Link = null;
-        console.error("[ArxNet] could not load", Failure);
       }
     } else {
-      console.log("[ArxNet] not in release " + Release.Version + "; local co-op link is off");
     }
     Phase("Start", 1);
 
@@ -100,13 +98,11 @@ const Runtime = (function () {
         await Archive.Extract(Saved, "/libsdl/saves/Saves/", Writer);
       }
     } catch (Failure) {
-      console.error("Couldn't restore Saves.tar; archive was ignored:", Failure);
     }
     try {
       const Preferences = await Saves.Read(Settings, "DevicePreferences.tar");
       if (Preferences) await Archive.Extract(Preferences, "/libsdl/saves/", Writer);
     } catch (Failure) {
-      console.error("Couldn't restore DevicePreferences.tar; archive was ignored:", Failure);
     }
 
     const Tars = ["Content.tar", "ContentAudio.tar"].filter(function (Name) { return Release.Group(Name); });
@@ -153,7 +149,6 @@ const Runtime = (function () {
         try {
           Link.Tick();
         } catch (Failure) {
-          console.error("[ArxNet] tick failed; local co-op link stopped", Failure);
           return;
         }
         requestAnimationFrame(Tick);

@@ -15,7 +15,7 @@ const Online = (function () {
   let Link = null;
 
   const Log = function () {
-    console.log.apply(console, ["[Online]"].concat(Array.from(arguments)));
+    
   };
 
   const Ready = function () {
@@ -120,7 +120,6 @@ const Online = (function () {
                 try {
                   Apply(Kind, JSON.parse(Data));
                 } catch (Failure) {
-                  console.error("[Online] event on", Path, "failed:", Failure);
                 }
               } else if (Kind === "auth_revoked") Auth.Expires = 0;
               if (Kind === "auth_revoked" || Kind === "cancel") Control.abort();
@@ -206,7 +205,6 @@ const Online = (function () {
       else if (Name === "data") Link.PeerData(Who, Value);
       else Link.PeerClose(Who, Value || "");
     } catch (Failure) {
-      console.error("[Online] game rejected", Name, "for", Who, Failure);
     }
   };
 
@@ -378,7 +376,6 @@ const Online = (function () {
       Log("hosting", Farm, "as room", Opened_.Code);
       Badge.Draw();
     } catch (Failure) {
-      console.error("[Online] could not open a room:", Failure);
       if (Room === Opened_) Room = null;
       Badge.Fail("Online room failed: " + (Failure.message || Failure));
     }
@@ -437,7 +434,6 @@ const Online = (function () {
         }
       });
     } catch (Failure) {
-      console.error("[Online] join failed:", Failure);
       if (Peers.has("host")) Drop("host", "Could not join: " + (Failure.message || Failure));
       else Notify("close", "host", "Could not join: " + (Failure.message || Failure));
     }
