@@ -170,6 +170,7 @@ const Backend = (function () {
     let Busy = false;
     let Target = "";
     let Favored = 0;
+    let Pinned = "";
 
     const Phase = function (Name, Share) {
       const Span = Settings.Phases[Name];
@@ -180,7 +181,7 @@ const Backend = (function () {
     const Locate = function (Source, Path, Bust) {
       const Filled = Source.Template
         .replace("{Repo}", function () { return Settings.Source.Repo; })
-        .replace("{Ref}", function () { return Settings.Source.Branch; })
+        .replace("{Ref}", function () { return Pinned || Settings.Source.Branch; })
         .replace("{Path}", function () { return Path; });
       return Bust && Source.Bust ? Filled + "?t=" + Now() : Filled;
     };
@@ -228,7 +229,27 @@ const Backend = (function () {
       return { Manifest: Vet(JSON.parse(Envelope.Manifest), Settings), Envelope: Text };
     };
 
+    const Pin = async function () {
+      const Rule = Settings.Source.Resolve;
+      Pinned = "";
+      if (!Rule) return;
+      const Controller = new AbortController();
+      try {
+        const Address = Rule.Template
+          .replace("{Repo}", function () { return Settings.Source.Repo; })
+          .replace("{Ref}", function () { return Settings.Source.Branch; });
+        const Response = await Within(Fetch(Address, { cache: "no-store", signal: Controller.signal }), Rule.Wait, Controller);
+        if (!Response.ok) throw Rejected(Response);
+        const Body = await Within(Response.json(), Rule.Wait, Controller);
+        if (typeof Body.sha === "string" && /^[0-9a-f]{40}$/.test(Body.sha)) Pinned = Body.sha;
+        Log("pinned", Pinned);
+      } catch (Failure) {
+        Log("pin failed", Failure.message);
+      }
+    };
+
     const Find = async function (Rounds) {
+      await Pin();
       const Hosts = Settings.Source.Hosts;
       const Grace = Settings.Net.Grace === undefined ? 1200 : Settings.Net.Grace;
       const Causes = [];

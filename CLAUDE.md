@@ -35,3 +35,9 @@ The private signing key is never committed.
 
 - `node --test Platform/SDK/Backend.js Platform/SDK/Archive.js Platform/SDK/Bundle.js`
 - `node Platform/Zero/Bundle.js`
+
+## Mirrors and caching
+
+- The launcher resolves `main` to its commit through the GitHub API, then reads every file at that commit from the mirrors (Fastly first), so cached copies of `main` cannot serve an old version. If the lookup fails it falls back to `main`.
+- After each push run `node Platform/Zero/Purge.js` to clear jsDelivr's copies of `Latest.json` and `Launcher.html`.
+- `Launcher.html` at the repo root is the built launcher, rewritten by `Bundle.js`; Chalant Zero pulls it.

@@ -48,6 +48,7 @@ const Bundle = function (Source, Output, Changes, Root, Packed) {
 if (require.main === module) {
   const Root = Path.resolve(__dirname, "..", "..");
   const Size = Bundle(Path.join(__dirname, "Launcher.html"), Path.join(Root, "Platform", "Dist", "Launcher.html"), [], Root);
+  Fs.copyFileSync(Path.join(Root, "Platform", "Dist", "Launcher.html"), Path.join(Root, "Launcher.html"));
   console.log("Platform/Dist/Launcher.html " + Size + " bytes, with the shipped release embedded");
 }
 

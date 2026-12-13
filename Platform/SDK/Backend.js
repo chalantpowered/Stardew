@@ -20,6 +20,7 @@ const Other = Pair();
 const Settings = function (Key) {
   const Copy = JSON.parse(JSON.stringify(BaseConfig));
   Copy.Source.Key = Key;
+  delete Copy.Source.Resolve;
   Copy.Source.Hosts = [
     { Name: "One", Template: "https://one.test/{Repo}/{Ref}/{Path}", Bust: true },
     { Name: "Two", Template: "https://two.test/{Repo}/{Ref}/{Path}", Bust: false }
@@ -328,4 +329,34 @@ Test("chunk groups are derived in order and a gap is refused", function () {
   const Found = Publish.Groups(["Content.tar01", "Content.tar00", "Framework/X.wasm0", "Framework/X.wasm1", "Other.js"]);
   Assert.deepEqual(Found, { "Content.tar": ["Content.tar00", "Content.tar01"], "Framework/X.wasm": ["Framework/X.wasm0", "Framework/X.wasm1"] });
   Assert.throws(function () { Publish.Groups(["A.tar00", "A.tar02"]); });
+});
+
+Test("the start pins the branch to its commit and reads every file from that commit", async function () {
+  const State = World(Good);
+  const Sha = "a".repeat(40);
+  const Seen = [];
+  const Config = Settings(Good.Key);
+  Config.Source.Resolve = { Template: "https://api.test/{Repo}/{Ref}", Wait: 500 };
+  const Fetch = async function (Url) {
+    const Parsed = new URL(Url);
+    if (Parsed.hostname === "api.test") return new Response(JSON.stringify({ sha: Sha }), { status: 200 });
+    Seen.push(Url);
+    return State.Fetch(Url.split("/" + Sha + "/").join("/main/"));
+  };
+  const Release = await Backend.Create({ Config: Config, Fetch: Fetch, Subtle: Crypto.webcrypto.subtle, Store: Memory(), Sleep: async function () {}, Now: Date.now }).Run();
+  Assert.equal(Release.Version, "26.12.1");
+  Assert.ok(Seen.length > 0);
+  Assert.ok(Seen.every(function (Url) { return Url.includes("/" + Sha + "/"); }));
+});
+
+Test("a failed commit lookup falls back to the branch", async function () {
+  const State = World(Good);
+  const Config = Settings(Good.Key);
+  Config.Source.Resolve = { Template: "https://api.test/{Repo}/{Ref}", Wait: 500 };
+  const Fetch = async function (Url) {
+    if (new URL(Url).hostname === "api.test") return new Response("limit", { status: 403 });
+    return State.Fetch(Url);
+  };
+  const Release = await Backend.Create({ Config: Config, Fetch: Fetch, Subtle: Crypto.webcrypto.subtle, Store: Memory(), Sleep: async function () {}, Now: Date.now }).Run();
+  Assert.equal(Release.Version, "26.12.1");
 });

@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#000;color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADNElEQVR4nO1aQWsTQRTe3Ww96cEStUhbIyqiIDZNQav+CKFFPXgTahtbY1qr9OC5aJsG05JgwZsHDbW/QiMe1BYhqIeqVSTWogheSpONh176fcEdliQ8cOa7fczs24+37715M7O21WQMRjuq23lLxcEJ9gbQDbcMfP7Vut0cZVtw1FP+bxgHSAuQhttog/GuNsj5TOsXGN8Moc+L73uAPwivNFqSL7SPAOMAaQHSqLsGDFPOX/kZgfGNvb+A3/6+B7i3exV4s9d9hvYRYBwgLUAagWsAr/Mzi5Mw7ng4/+OLZeAJspdOPQ4qoaHQPgKMA6QFSEO55g7EMOfHkxdgfCqNOZx9ctfX3o2+O8AT4+eBp6cX0d7SN9A4FEU9lkVFR4HcmzWwp30EGAdIC5CGsg/YUSYfVZG7lWCthGfjmZ9V5ecxp7nvGE1egvHImZOB3m/3T4A97SPAOEBagDRqEnggFoYcmcrh/t2uPgeemt8HnHt/VY4e7MVxx8K+IjFGOd/rb2+1gO+vKDod7SPAOEBagDSUe4HB7v1QE3ra12D83MVh4IdPBVuXGVxDuEYExfX+CeDZpZLZC2yHcYC0AGnU1ADuvZO0DjMOnKV1XLE95xxnqHK+Soo/FfxrBr+PzyC1jwDjAGkB0nD5bo977xCdwHVSb1+lcRVUOcrr9v2neO+wUngHfDb1CHhm4YTv+8sOfnPtI8A4QFqANJQHeryfVu33g/byPJ4cw2+S6MOa4NAZYuLmZeAefVNe9+fNXgBhHCAtQBpuzd2ajZxrwKHTUeAfXmLOH1Ws8+qagOt4ZmHyHzO3wHuDh8lrNL7T93ntI8A4QFqANNy5Jbwv96bz0N3HOn/AAyFvBPgROg/gklLvmR5DdR7w9nMr8NzyV99zT+0jwDhAWoA0avYCfG4+ZLXjfXp+DuZ7dhw49wmco6q9A4/z8x71Kc/yWeCWs8sKAu0jwDhAWoA0Av+bz/cGjO7O9UD2Xq+GSdEm2uv47T+fwDVMBe0jwDhAWoA0lPkS78L/A2ZyEbKA63Kp2AL83mwR+K2R48DbjlXQXugP0NGrJeBZ+te3XmgfAcYB0gKk8RcMT99S9qarzgAAAABJRU5ErkJggg==">
+<title>Stardew Valley</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Stardew Valley launcher.">
+<style>
+#Cover { --Blank: 500ms; --Appear: 600ms; --Fade: 520ms; --Dim: 520ms; --Ramp: 200ms; --Dissolve: 700ms; }
+#Cover > * { opacity: 0; animation: Rise var(--Appear) ease var(--Blank) forwards; }
+#Cover.Leaving > * { animation: Vanish var(--Fade) ease forwards; }
+@keyframes Rise { from { opacity: 0; } to { opacity: 1; } }
+@keyframes Vanish { from { opacity: 1; } to { opacity: 0; } }
+#Cover .Track i { transition: background-color var(--Dim) ease; }
+#Cover.Out { opacity: 0; transition: opacity var(--Dissolve) ease; pointer-events: none; }
+#Edition { display: inline-grid; vertical-align: top; }
+#Edition > span { grid-area: 1 / 1; opacity: 0; transition: opacity var(--Fade) ease; }
+#Cover .Logo img { filter: grayscale(0) brightness(1); transition: filter var(--Dim) ease; }
+#Cover.Failed .Logo img { filter: grayscale(1) brightness(0.7345); }
+
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+#canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#Cover { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; color: #e8eaed; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+
+#Cover .Logo { display: flex; justify-content: center; margin-bottom: 34px; }
+#Cover .Logo img { display: block; width: min(122px, 24.5vw); height: auto; max-height: 80px; object-fit: contain; }
+#Cover .Track { width: min(207px, 41.3vw); height: 8px; background: #0f0f0f; border-radius: 999px; overflow: hidden; }
+#Cover .Track i { display: block; height: 6px; width: 0; margin: 1px; background: #FCDC9F; border-radius: 999px; max-width: calc(100% - 2px); }
+#Corner { position: absolute; left: 17px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; color: #0f0f0f; }
+#Note { position: absolute; right: 20px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; color: #0f0f0f; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+<div id="Cover">
+<div class="Logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAGgElEQVR4nO3dT4td9R3H8XMnV1d2ocQaROOIiiiIk0SojX0QglK7cCf4Zxqdjn9aXLgOmoxDo0xowF0XabA+Ck3oQp0gBHVhNJUyTUNFcBPM3OtzyCdwuHxer/33njMzd973bL6/OxkY1YsH7p4n8zftLmU3MLkajV+dXovmT316ZRK9AJHw3QMsMgGAYgIAxQQAigkAFBMAKCYAUEwAoJgAQDEBgGICAMUEAIoJABQTACgmAFBsOvYNLLrVlX3RPv+J2/4dXf/nPVnDL3z1WDT/t73fRPOMyxMAFBMAKCYAUEwAoJgAQDEBgGICAMUEAIoJABQTACgmAFBMAKCYAEAxAYBiAgDF6s8DOBLu8z/3/+Xo+ld//UM0/5f/3h7Nz269FM2f+vTKJHoBRuUJAIoJABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoJgBQTACgmABAMQGAYgt/HsBquM//7kdHo+svzaLx4eK589H8Wnb5YXPjdPgKLDJPAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoJgBQTACgmABAMQGAYgIAxQQAigkAFBv9u92fP5Tt87+x/vvo+sc2s334rX+8Hc2n/vTUW9H82htPRvObxz+K5re2/xO9B186kL1/hiE80GFkJz+/HP3+PAFAMQGAYgIAxQQAigkAFBMAKCYAUEwAoJgAQDEBgGICAMUEAIoJABQTACgmAFBsOvYN3HwtbNA8m5/ujv4riMwm17IXmKc/f7ZPv7qS7fO/uv6H6PrLhx+N5sc2efrN6PfnCQCKCQAUEwAoJgBQTACgmABAMQGAYgIAxQQAigkAFBMAKCYAUEwAoJgAQDEBgGLxMvzzh/ZG+8jHTt4eXX8y/ySa3zh1RzR/8dz5aH7sffR7f5tdf2k4Hc2vvRbu84f3n7p0Nvv7705u0I1cJ08AUEwAoJgAQDEBgGICAMUEAIoJABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUG3kbeRhePHhndJ7AY3ddjq7/u2eORPP3/2axv18+lZ6HkJ5HsOheefrNaH5reyf6H/YEAMUEAIoJABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoJgBQTACgmABAsfg8gNWVfdE+/3r4/fCpe57I9tGXZjfoRq5Tuo+fGnuffx6+g789O+55Bunfb3PjdDTvCQCKCQAUEwAoJgBQTACgmABAMQGAYgIAxQQAigkAFBMAKCYAUEwAoJgAQDEBgGLTI+E+/1q4z78nuvow7D+c7WPPw+uPbex99PT77f/6z6PR/Ddnv4zm39v4ezR/4sNHovnUtaXsM9wTABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoJgBQTACgmABAMQGAYgIAxaZj38Bu+P3u6T77cnieQHr9dJ8/lV5//bXsM2Ttqew8gaV59hZee/3ZaH4WfoZubpyO5k9t70T/QZ4AoJgAQDEBgGICAMUEAIoJABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoNh2GWfYKk2w+PQ/gvscPRPNf/yvb538w3Kdf/PMEHonmT3x49AbdyfWZh++/D9b/GF7/luwGQp4AoJgAQDEBgGICAMUEAIoJABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoNn1/+3K0ET07fmaezB/a/79kfNgzezmaf+CJcJ8+PE5h7H3+RZfu8397NjuP4YvvbovmT57/PvwJMp4AoJgAQDEBgGICAMUEAIoJABQTACgmAFBMAKCYAEAxAYBiAgDFBACKCQAUEwAoNk1fYGt7J9pnfmm4KzpPYOnM+8n4MJusRvP3PX4gmk/30ZcPZ+cJXDw37vXTn382yQ5k+PjMVjQ/LP0qmx+ZJwAoJgBQTACgmABAMQGAYgIAxQQAigkAFBMAKCYAUEwAoJgAQDEBgGICAMUEAIqN+t3kN8Lqyr7oPIHUwf1Xxrx87LNLe7MXmPwcjR+8+8doPr7/UHoextg8AUAxAYBiAgDFBACKCQAUEwAoJgBQTACgmABAMQGAYgIAxQQAigkAFBMAKCYAUGz0XebVlTujff53Ty5nNxB+v/zOhZui+XfeuxDN//nlh6P5fQ/tRvPDnp+i8Vdf2Inmtz6/PPp7eJF5AoBiAgDFBACKCQAUEwAoJgBQTACgmABAMQGAYgIAxQQAigkAFBMAKCYAUEwAoNgvswvg0pA3l8sAAAAASUVORK5CYII=" alt="Stardew Valley"></div>
+<div class="Track"><i id="Fill"></i></div>
+<div id="Corner"><span>Stardew Valley </span><span id="Edition"><span></span><span></span><span></span></span></div>
+<div id="Note">Chalant ARX</div>
+</div>
+<script type="application/json" id="Baseline">{"Envelope":"{\n  \"Manifest\": \"{\\\"Product\\\":\\\"Stardew\\\",\\\"Version\\\":\\\"26.12.8\\\",\\\"Files\\\":[{\\\"Name\\\":\\\"Content.tar00\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Content.tar00\\\",\\\"Size\\\":20971520,\\\"Sha256\\\":\\\"a2d54ecfc2cb708b1283ee5c7b8c5fb8e9ece3043a187c6a485cd52a703546c4\\\"},{\\\"Name\\\":\\\"Content.tar01\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Content.tar01\\\",\\\"Size\\\":20971520,\\\"Sha256\\\":\\\"6cbf1ecdb301e1d9fff1f178540bf1eb2675d27f67e2b70b0829720e36ce7ac6\\\"},{\\\"Name\\\":\\\"Content.tar02\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Content.tar02\\\",\\\"Size\\\":20971520,\\\"Sha256\\\":\\\"f73bd36d399374157544163f6c28408c1f8367fa3b6de310810f9fd6a6f607ee\\\"},{\\\"Name\\\":\\\"Content.tar03\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Content.tar03\\\",\\\"Size\\\":3727360,\\\"Sha256\\\":\\\"4007b997b20e461314440663a97c7f90e8aba1cb18b6b629c5fe28632a81555d\\\"},{\\\"Name\\\":\\\"ContentAudio.tar00\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar00\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"b0471358d843c95c070bb1968b086ab73a941ec6450574abe6049e28a2783b3e\\\"},{\\\"Name\\\":\\\"ContentAudio.tar01\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar01\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"2bb3d9896d40169acfdce5a58741e72623eae3771c79f983b2a054fc3e646d48\\\"},{\\\"Name\\\":\\\"ContentAudio.tar02\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar02\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"5b4e6d44a26ae4504d6702ee91fddb03066d56945d666320e7b8b36e17779151\\\"},{\\\"Name\\\":\\\"ContentAudio.tar03\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar03\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"deb29a1a72fcfe75357347dcbc1ee430b715da34e9e1f005e183f83f62304b49\\\"},{\\\"Name\\\":\\\"ContentAudio.tar04\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar04\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"e9b6bfeb9c40f7a15a76f4677692079924b1322fe326292caf50d3ab358296d5\\\"},{\\\"Name\\\":\\\"ContentAudio.tar05\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar05\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"c69040d52bd9ff43421d3bccfdff6f6a55e8718ae53a2583682f0ee29ed02a45\\\"},{\\\"Name\\\":\\\"ContentAudio.tar06\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar06\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"5ccb14184bbd393e596be91914e341c0c754da16e369d35729fc6df935aed776\\\"},{\\\"Name\\\":\\\"ContentAudio.tar07\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar07\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"a09979a8d9faedba6a29c5f5b6de877289aefd290acbd0d3063e4f4d06deabc5\\\"},{\\\"Name\\\":\\\"ContentAudio.tar08\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar08\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"d709b4f7f7e4ee4bd5a93da059fa18db6cdfd027447c5ee2b890de1a45dd2dff\\\"},{\\\"Name\\\":\\\"ContentAudio.tar09\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar09\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"8b2defa3775e883803f3fe8bf50935c8e0ab18fa1a962f4f5717cd32869f3c46\\\"},{\\\"Name\\\":\\\"ContentAudio.tar10\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar10\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"0408f58c9b705341f77317c2baa60885a9fce23007e85f027cffa34cb50d0f95\\\"},{\\\"Name\\\":\\\"ContentAudio.tar11\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar11\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"73a1ee95701357e9904fb92ab5976a39c09dc130ad16bf5cf74cd1a0479a98b2\\\"},{\\\"Name\\\":\\\"ContentAudio.tar12\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar12\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"3e4e61663328028e7bf11f6ddddaafb6a53fa8f392ad8ba8381b8844549e89f0\\\"},{\\\"Name\\\":\\\"ContentAudio.tar13\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar13\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"f62a7552a2b816e945d68ca796b924a8b6f4773026cc3efa7d1073f3b54ad153\\\"},{\\\"Name\\\":\\\"ContentAudio.tar14\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar14\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"1a870ab6b6704bbde358e0ba064447a7ec7719d1c08d68fedf885b2f92bbf08e\\\"},{\\\"Name\\\":\\\"ContentAudio.tar15\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar15\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"00603b3f07fe6cf2609c9d52d9dd59ed2f99307d32b03ace0573fe4a65ea4ae1\\\"},{\\\"Name\\\":\\\"ContentAudio.tar16\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar16\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"c0f4f4e2e9aeb89d98a293cd064dbfdb05f725993db2b7f48420a1a5edab07a7\\\"},{\\\"Name\\\":\\\"ContentAudio.tar17\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar17\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"f4e3354971966e93e2d9be2120e1bc26d24dd24ee4e7ab61267898e0fda5270e\\\"},{\\\"Name\\\":\\\"ContentAudio.tar18\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar18\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"b992986c8c652dd78fa5723751f46f4b1c1f7dd0b148289b9eaecaccf4cd2081\\\"},{\\\"Name\\\":\\\"ContentAudio.tar19\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar19\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"b2e445b5d0585eea2efee76c18efb0d733d48e92808fd0b7d2a3349b4d5237d0\\\"},{\\\"Name\\\":\\\"ContentAudio.tar20\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar20\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"49c93397ba1a7e9604c8eb3a29100ecf40ef9f5be881d418cacab4b91ba82d18\\\"},{\\\"Name\\\":\\\"ContentAudio.tar21\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar21\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"2dc8fefa8638da984f7c6b17bffcfb5a2017fff7358a485b22fb445c78eb1310\\\"},{\\\"Name\\\":\\\"ContentAudio.tar22\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar22\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"2c0dfd9e01910ec328226f72aaa6d9bb6a91a3726ef5010d4e3547e146647bdb\\\"},{\\\"Name\\\":\\\"ContentAudio.tar23\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar23\\\",\\\"Size\\\":19922944,\\\"Sha256\\\":\\\"ba8da748ecd9b7ba6b17a0a416206ea9f6d9c251ac5c18dcbec212d4cbf9a572\\\"},{\\\"Name\\\":\\\"ContentAudio.tar24\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/ContentAudio.tar24\\\",\\\"Size\\\":19605504,\\\"Sha256\\\":\\\"ecffff62a7686d54922054add14e5dfb5e2798c33597b4de024cac129c5d8dc5\\\"},{\\\"Name\\\":\\\"Framework/ArxNet.dll\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/8/Framework/ArxNet.dll\\\",\\\"Size\\\":25088,\\\"Sha256\\\":\\\"d42ce29d79f227676a95f7b750fd4a0b26c46262cb896c95d2830956b3e276fd\\\"},{\\\"Name\\\":\\\"Framework/FNA.19mbt6y4zi.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/FNA.19mbt6y4zi.wasm\\\",\\\"Size\\\":1065237,\\\"Sha256\\\":\\\"9b85dc32a528e295aa5ead22d886b3914de6213cac0fcf1f5bd0632135fd6366\\\"},{\\\"Name\\\":\\\"Framework/System.Collections.Concurrent.kbl779fn21.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Collections.Concurrent.kbl779fn21.wasm\\\",\\\"Size\\\":21269,\\\"Sha256\\\":\\\"50bdd73fe27aa985d1e8e68bd26efe29b6613b5109a8cfadf4cda271d85ddc97\\\"},{\\\"Name\\\":\\\"Framework/System.Collections.NonGeneric.ktlhdakzy9.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Collections.NonGeneric.ktlhdakzy9.wasm\\\",\\\"Size\\\":13589,\\\"Sha256\\\":\\\"b81dda3bf17ec942004959f5a9e8222b8dab3d8557b3c69a6f379c6cd48b54d3\\\"},{\\\"Name\\\":\\\"Framework/System.Collections.Specialized.vmipwn35sy.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Collections.Specialized.vmipwn35sy.wasm\\\",\\\"Size\\\":12565,\\\"Sha256\\\":\\\"69890c75040f5e258e437054ff10def073e10e7aa2b66f3e33804e11f9d16007\\\"},{\\\"Name\\\":\\\"Framework/System.Collections.u83z0tjgh3.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Collections.u83z0tjgh3.wasm\\\",\\\"Size\\\":35093,\\\"Sha256\\\":\\\"2ebfbc850daac4ab140c61867252c0ad062613e2e9644358ffee9551891c7734\\\"},{\\\"Name\\\":\\\"Framework/System.ComponentModel.1361c7vb8q.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.ComponentModel.1361c7vb8q.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"0d8dee5cfdd5b3fe1cf9c1027dfa0c941217dbb63e8407536b0660e98232754a\\\"},{\\\"Name\\\":\\\"Framework/System.ComponentModel.Primitives.yaarjp9z2t.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.ComponentModel.Primitives.yaarjp9z2t.wasm\\\",\\\"Size\\\":9493,\\\"Sha256\\\":\\\"eab3e4bc972c90ec7fc6a97383804c674abb2b5116fcf615b4db6bc14a9d635c\\\"},{\\\"Name\\\":\\\"Framework/System.ComponentModel.TypeConverter.tuvaghud1l.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.ComponentModel.TypeConverter.tuvaghud1l.wasm\\\",\\\"Size\\\":102165,\\\"Sha256\\\":\\\"c5d3f85d4d1642d0084a3085b041046fe3d5a6758bcf35ec6b77e857fbeb76ab\\\"},{\\\"Name\\\":\\\"Framework/System.Console.zk0h93o0ca.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Console.zk0h93o0ca.wasm\\\",\\\"Size\\\":15637,\\\"Sha256\\\":\\\"cdcd0f2594686ebbf50179471adabe5a90e9f0cc0ce189ff7dc4ddcc0798474c\\\"},{\\\"Name\\\":\\\"Framework/System.Core.r7grfwjzij.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Core.r7grfwjzij.wasm\\\",\\\"Size\\\":4373,\\\"Sha256\\\":\\\"2996081886a32126b860a73ed46c853450e2fb9441f4d6e3cfeacd99d874fd15\\\"},{\\\"Name\\\":\\\"Framework/System.Data.HashFunction.Core.t7f9cy4ve8.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Data.HashFunction.Core.t7f9cy4ve8.wasm\\\",\\\"Size\\\":28949,\\\"Sha256\\\":\\\"4909584a67877a13061dca312736782a3b9025399b3572fbfa00f3421f5398ce\\\"},{\\\"Name\\\":\\\"Framework/System.Data.HashFunction.Interfaces.osqgeneoh8.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Data.HashFunction.Interfaces.osqgeneoh8.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"58aabe24c57cfdcbd8219cc6a744d188c358368e2aea913c3a2d9c421480ca14\\\"},{\\\"Name\\\":\\\"Framework/System.Data.HashFunction.xxHash.3x25n82v9o.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Data.HashFunction.xxHash.3x25n82v9o.wasm\\\",\\\"Size\\\":12053,\\\"Sha256\\\":\\\"f9eab85d8af0c6a3ce2cb42e1f5e2ab8e446e73c74c08a7fd5892e75d3a1e3af\\\"},{\\\"Name\\\":\\\"Framework/System.Diagnostics.DiagnosticSource.cv5tx0bxjr.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Diagnostics.DiagnosticSource.cv5tx0bxjr.wasm\\\",\\\"Size\\\":18197,\\\"Sha256\\\":\\\"f8734d4e45b19b2a5f1055882fa9c3eedf615e747ba438a777108217593df499\\\"},{\\\"Name\\\":\\\"Framework/System.Diagnostics.StackTrace.asid3xsti3.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Diagnostics.StackTrace.asid3xsti3.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"5aa7d67ad924f0a81665a33913a89553a213b2944fe497c6514999e25a451405\\\"},{\\\"Name\\\":\\\"Framework/System.Diagnostics.TraceSource.8x4jrogfrw.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Diagnostics.TraceSource.8x4jrogfrw.wasm\\\",\\\"Size\\\":10005,\\\"Sha256\\\":\\\"54456d42656b93dbc96d76d0309e8d9d185df080abc6079200ddbb9118401a23\\\"},{\\\"Name\\\":\\\"Framework/System.IO.FileSystem.DriveInfo.3jlreldnpn.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.IO.FileSystem.DriveInfo.3jlreldnpn.wasm\\\",\\\"Size\\\":6933,\\\"Sha256\\\":\\\"418845fb90d53479a55d7297268ab06fb18df2946daa6ff6154cd18bdd8f3c0f\\\"},{\\\"Name\\\":\\\"Framework/System.Linq.Expressions.y8lgvvuw5u.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Linq.Expressions.y8lgvvuw5u.wasm\\\",\\\"Size\\\":238357,\\\"Sha256\\\":\\\"6ef5c659d54e0b229f79536f7ad59f1b53014e0a4ec9fe6a48d0e9f823feef35\\\"},{\\\"Name\\\":\\\"Framework/System.Linq.mjk4ounyxv.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Linq.mjk4ounyxv.wasm\\\",\\\"Size\\\":46869,\\\"Sha256\\\":\\\"fe7e6ae0aaba56c1d12f6c6296a5a86a09b7837a358ac3b7e950fb6800385899\\\"},{\\\"Name\\\":\\\"Framework/System.Net.Http.ftchuwl75w.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.Http.ftchuwl75w.wasm\\\",\\\"Size\\\":138517,\\\"Sha256\\\":\\\"dd36c947b64cdbf6e104e1105de20efde0f9ead6f77fe45736adf3a2b38c9ae0\\\"},{\\\"Name\\\":\\\"Framework/System.Net.NameResolution.phbfi8n5yt.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.NameResolution.phbfi8n5yt.wasm\\\",\\\"Size\\\":5909,\\\"Sha256\\\":\\\"ed09152197556ca0553d6c48ba7d4d88ab4b615e45e26e161f03abb66269c270\\\"},{\\\"Name\\\":\\\"Framework/System.Net.NetworkInformation.t549rj2u6t.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.NetworkInformation.t549rj2u6t.wasm\\\",\\\"Size\\\":7445,\\\"Sha256\\\":\\\"5144e8310b9708a913b8d384a8ddcfde09eb7cca1ed69b2a40bacd23701defb2\\\"},{\\\"Name\\\":\\\"Framework/System.Net.Primitives.f8pecfh4ae.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.Primitives.f8pecfh4ae.wasm\\\",\\\"Size\\\":28949,\\\"Sha256\\\":\\\"3faf98d5bcdbda2033ae480d82025069783e7c682bc2c81996251c85b945654f\\\"},{\\\"Name\\\":\\\"Framework/System.Net.Requests.bhv3tvo9wh.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.Requests.bhv3tvo9wh.wasm\\\",\\\"Size\\\":5909,\\\"Sha256\\\":\\\"e1646e3f75b4c9ebd37526dc33a25fb3acad3717cbe5116b1e753fdf57e0dd6d\\\"},{\\\"Name\\\":\\\"Framework/System.Net.Sockets.mhijws68bf.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.Sockets.mhijws68bf.wasm\\\",\\\"Size\\\":8981,\\\"Sha256\\\":\\\"5a540f093a19fd0b2cc34fd3bf7c10d21fe2cc82c384041867c0ec81ce85b7eb\\\"},{\\\"Name\\\":\\\"Framework/System.Net.WebHeaderCollection.wnq9z0z5lr.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Net.WebHeaderCollection.wnq9z0z5lr.wasm\\\",\\\"Size\\\":6933,\\\"Sha256\\\":\\\"3c620f401b4768300788a0a2844609e136bf49ee82e9a79d77d6b286012bc7a6\\\"},{\\\"Name\\\":\\\"Framework/System.Numerics.cr4biuc9yl.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Numerics.cr4biuc9yl.wasm\\\",\\\"Size\\\":4373,\\\"Sha256\\\":\\\"d8762fb8364979741f1259c5016cf0c5f28d7e99b69ebe4d4fd4b535abbc4b05\\\"},{\\\"Name\\\":\\\"Framework/System.ObjectModel.9s1u6aqyyy.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.ObjectModel.9s1u6aqyyy.wasm\\\",\\\"Size\\\":5909,\\\"Sha256\\\":\\\"89b23f216fff82524fe4f34f95cf99d760f3c5c837a1e4c29b7c3febb8e479e1\\\"},{\\\"Name\\\":\\\"Framework/System.Private.CoreLib.7spdducg3g.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Private.CoreLib.7spdducg3g.wasm\\\",\\\"Size\\\":2038549,\\\"Sha256\\\":\\\"3917fefc3183d9f1aec52e03903beb63e0b8216f1621ae5b8b657cfaea8d4463\\\"},{\\\"Name\\\":\\\"Framework/System.Private.Uri.604zkcjrg3.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Private.Uri.604zkcjrg3.wasm\\\",\\\"Size\\\":65301,\\\"Sha256\\\":\\\"faccfbf3c5b68c8bdb21efc96485a4adf3a085020c378e39c040b7b1a565d21a\\\"},{\\\"Name\\\":\\\"Framework/System.Private.Xml.tgqvinv7gu.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Private.Xml.tgqvinv7gu.wasm\\\",\\\"Size\\\":909589,\\\"Sha256\\\":\\\"bd55476331cd800256531f3ad5ea979a5cf0eca1d000236dc91bb8920ca1e8cb\\\"},{\\\"Name\\\":\\\"Framework/System.Reflection.Emit.Lightweight.3101vx733y.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Reflection.Emit.Lightweight.3101vx733y.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"6789b953618d9a4d7f920805f38d01114916aa35db94012e10d7a1da49954299\\\"},{\\\"Name\\\":\\\"Framework/System.Runtime.13nzckxdso.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Runtime.13nzckxdso.wasm\\\",\\\"Size\\\":12053,\\\"Sha256\\\":\\\"63f467ee4328371bf346e360fba822e8f3c94e97cc141ac42a3d1586f0835fe9\\\"},{\\\"Name\\\":\\\"Framework/System.Runtime.InteropServices.JavaScript.z5qy2wrkq6.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Runtime.InteropServices.JavaScript.z5qy2wrkq6.wasm\\\",\\\"Size\\\":42261,\\\"Sha256\\\":\\\"09d539b2623584f0dbcad127620baf4a1d8eb669c93cbf2253cbfa34450dfe23\\\"},{\\\"Name\\\":\\\"Framework/System.Runtime.InteropServices.hzw4i52lyl.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Runtime.InteropServices.hzw4i52lyl.wasm\\\",\\\"Size\\\":9493,\\\"Sha256\\\":\\\"039a6a099b447b82c779c7cc600ef791cd171ab6a80bf22214a09543df5670d1\\\"},{\\\"Name\\\":\\\"Framework/System.Runtime.Numerics.v4bjox7mrv.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Runtime.Numerics.v4bjox7mrv.wasm\\\",\\\"Size\\\":99605,\\\"Sha256\\\":\\\"e114521e38b7111c94a3e03cff18af0daf9c4ef47937f3dd319f13490cbbf806\\\"},{\\\"Name\\\":\\\"Framework/System.Runtime.Serialization.Formatters.ngo2ljh5cl.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Runtime.Serialization.Formatters.ngo2ljh5cl.wasm\\\",\\\"Size\\\":6421,\\\"Sha256\\\":\\\"57991d9ce9ed1da46ccd8f1afae68abdee223e7b41a57a5c33e263a9f3bf0538\\\"},{\\\"Name\\\":\\\"Framework/System.Security.Cryptography.99qv4zqqyi.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Security.Cryptography.99qv4zqqyi.wasm\\\",\\\"Size\\\":45845,\\\"Sha256\\\":\\\"53592acec3c427c3d53305b33cd8fca05ba16c6d18b9be002dca0e44cee4b5be\\\"},{\\\"Name\\\":\\\"Framework/System.Text.Encoding.Extensions.t3dk5eferw.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Text.Encoding.Extensions.t3dk5eferw.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"a7f3e716041ba957ea877342a58058959f30829f2d6d1fc898fd40a1c575d1fb\\\"},{\\\"Name\\\":\\\"Framework/System.Text.RegularExpressions.ergtlvn0w2.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Text.RegularExpressions.ergtlvn0w2.wasm\\\",\\\"Size\\\":245525,\\\"Sha256\\\":\\\"1a7b9b6a729f39651fdc8227c5e4a1163d373df5f2f2778304b00159c0b85c2d\\\"},{\\\"Name\\\":\\\"Framework/System.Threading.7z2u5a8p3q.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Threading.7z2u5a8p3q.wasm\\\",\\\"Size\\\":12053,\\\"Sha256\\\":\\\"93b787a0801db3e6646381ae3292e7b797c97e494e0ddec2ebe170c9182c9ebf\\\"},{\\\"Name\\\":\\\"Framework/System.Threading.Thread.qa4jz7m0qg.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Threading.Thread.qa4jz7m0qg.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"827b0e1ed0d836872874698687e3052f29c123fa191270b6bc09656558928371\\\"},{\\\"Name\\\":\\\"Framework/System.Xml.ReaderWriter.y8l4stsj6g.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Xml.ReaderWriter.y8l4stsj6g.wasm\\\",\\\"Size\\\":5397,\\\"Sha256\\\":\\\"92f45f415f7de23a699daee221283c7bd2ae55e69a3cee23a955b21586ae5e26\\\"},{\\\"Name\\\":\\\"Framework/System.Xml.XmlSerializer.krrmxyr8ol.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.Xml.XmlSerializer.krrmxyr8ol.wasm\\\",\\\"Size\\\":4885,\\\"Sha256\\\":\\\"f090f3005182a272bb92b0e8674457745c8ecde4ec916ad067901425776745cd\\\"},{\\\"Name\\\":\\\"Framework/System.sal18ehrzx.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/System.sal18ehrzx.wasm\\\",\\\"Size\\\":4373,\\\"Sha256\\\":\\\"ec0d9550be524bb5c5f523130ffd59a00f83357b5e8690c03ecd7947d972cf70\\\"},{\\\"Name\\\":\\\"Framework/blazor.boot.json\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/8/Framework/blazor.boot.json\\\",\\\"Size\\\":10165,\\\"Sha256\\\":\\\"e8bc6ca85205bf814c1eb2989e3bffce4876fa3761259ae4bb829077fad6d928\\\"},{\\\"Name\\\":\\\"Framework/dotnet.js\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/3/Framework/dotnet.js\\\",\\\"Size\\\":51038,\\\"Sha256\\\":\\\"c0f31a57fceb411b058df1cbc03d18d6706925de0acd933ef1ae7a5066df981e\\\"},{\\\"Name\\\":\\\"Framework/dotnet.native.0zuq1uewq8.wasm0\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/dotnet.native.0zuq1uewq8.wasm0\\\",\\\"Size\\\":20971520,\\\"Sha256\\\":\\\"548790469707875f1eeb6396d22b191eb4ef87d18430a63c02c976586f9b22dd\\\"},{\\\"Name\\\":\\\"Framework/dotnet.native.0zuq1uewq8.wasm1\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/dotnet.native.0zuq1uewq8.wasm1\\\",\\\"Size\\\":20971520,\\\"Sha256\\\":\\\"5eba570038378b98d89d809e9de99f254a82cd60002c21357618aa2b4f5027a7\\\"},{\\\"Name\\\":\\\"Framework/dotnet.native.0zuq1uewq8.wasm2\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/dotnet.native.0zuq1uewq8.wasm2\\\",\\\"Size\\\":19364032,\\\"Sha256\\\":\\\"92856cb45434238bb8d46a8bfc9732986790cafb2e2ca0800a25559dd209c6e9\\\"},{\\\"Name\\\":\\\"Framework/dotnet.native.70i3xtbz57.js\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/dotnet.native.70i3xtbz57.js\\\",\\\"Size\\\":346781,\\\"Sha256\\\":\\\"bf8e530b8db77bd4d55c765779bb4fb06e4917fb6bc73d79b43eb476b28d6824\\\"},{\\\"Name\\\":\\\"Framework/dotnet.runtime.opaiwunc3t.js\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/dotnet.runtime.opaiwunc3t.js\\\",\\\"Size\\\":194767,\\\"Sha256\\\":\\\"bcce1c7e6b80b71b3f74ba318930b33f23c2c8d930389bb5e1ca7a957bf749a9\\\"},{\\\"Name\\\":\\\"Framework/icudt_CJK.tjcz0u77k5.dat\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/icudt_CJK.tjcz0u77k5.dat\\\",\\\"Size\\\":956416,\\\"Sha256\\\":\\\"4992ed42745cd09930a8769bd155153fb4f7b813d2798cf1cc39e9c4fa549c79\\\"},{\\\"Name\\\":\\\"Framework/icudt_EFIGS.tptq2av103.dat\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/icudt_EFIGS.tptq2av103.dat\\\",\\\"Size\\\":550832,\\\"Sha256\\\":\\\"f1f22d7ad618f24434c30ea8c704cb893de85e50701caba66de3f6a51178c937\\\"},{\\\"Name\\\":\\\"Framework/icudt_no_CJK.lfu7j35m59.dat\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/icudt_no_CJK.lfu7j35m59.dat\\\",\\\"Size\\\":1107168,\\\"Sha256\\\":\\\"2fbb15ecd1183f7eff42bd853c278fa39709a918135d1c061eec05e50fb435fb\\\"},{\\\"Name\\\":\\\"Framework/mscorlib.1y59jtxqcu.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/1/Framework/mscorlib.1y59jtxqcu.wasm\\\",\\\"Size\\\":6933,\\\"Sha256\\\":\\\"599de958dba2c8095fcbe5fe176af29ad11590716b2534b7d0846664ad4c426b\\\"},{\\\"Name\\\":\\\"Framework/stardew.d3qilil22r.wasm\\\",\\\"Path\\\":\\\"Platform/Releases/26/12/3/Framework/stardew.d3qilil22r.wasm\\\",\\\"Size\\\":5719833,\\\"Sha256\\\":\\\"dbc41cb0aa5a381d8c295c57b1e9ebdc9861f643380169adf51fb1f4aa7c74dc\\\"}],\\\"Groups\\\":{\\\"Content.tar\\\":[\\\"Content.tar00\\\",\\\"Content.tar01\\\",\\\"Content.tar02\\\",\\\"Content.tar03\\\"],\\\"ContentAudio.tar\\\":[\\\"ContentAudio.tar00\\\",\\\"ContentAudio.tar01\\\",\\\"ContentAudio.tar02\\\",\\\"ContentAudio.tar03\\\",\\\"ContentAudio.tar04\\\",\\\"ContentAudio.tar05\\\",\\\"ContentAudio.tar06\\\",\\\"ContentAudio.tar07\\\",\\\"ContentAudio.tar08\\\",\\\"ContentAudio.tar09\\\",\\\"ContentAudio.tar10\\\",\\\"ContentAudio.tar11\\\",\\\"ContentAudio.tar12\\\",\\\"ContentAudio.tar13\\\",\\\"ContentAudio.tar14\\\",\\\"ContentAudio.tar15\\\",\\\"ContentAudio.tar16\\\",\\\"ContentAudio.tar17\\\",\\\"ContentAudio.tar18\\\",\\\"ContentAudio.tar19\\\",\\\"ContentAudio.tar20\\\",\\\"ContentAudio.tar21\\\",\\\"ContentAudio.tar22\\\",\\\"ContentAudio.tar23\\\",\\\"ContentAudio.tar24\\\"],\\\"Framework/dotnet.native.0zuq1uewq8.wasm\\\":[\\\"Framework/dotnet.native.0zuq1uewq8.wasm0\\\",\\\"Framework/dotnet.native.0zuq1uewq8.wasm1\\\",\\\"Framework/dotnet.native.0zuq1uewq8.wasm2\\\"]},\\\"Issued\\\":\\\"2026-12-09T13:44:26.347Z\\\"}\",\n  \"Signature\": \"NPlbZQr+zghuvN3BtowrhcO8NNBNa009u7Z80fXJ555+js+BYNHLzcPrQnXlKuxKJeuw/YiCMguBoBJRadVYJg==\"\n}\n"}</script>
+<script>
+const JoyCon = (function () {
+  // P1 plays on keyboard and mouse; every gamepad belongs to P2 and up.
+  // SDL gives P1 gamepad slot 0, so slot 0 holds an inert pad and each real
+  // pad moves up one slot, in getGamepads() and in the connect events SDL reads.
+  const LeftID = /joy-con \(?l\)?(?![+\w])|product: ?2006|057e-2006/i;
+  const RightID = /joy-con \(?r\)?(?![+\w])|product: ?2007|057e-2007/i;
+  const Rest = { pressed: false, touched: false, value: 0 };
+  const Original = navigator.getGamepads.bind(navigator);
+  const Listen = window.addEventListener.bind(window);
+  const Unlisten = window.removeEventListener.bind(window);
+
+  const Idle = {
+    id: "Idle (STANDARD GAMEPAD Vendor: 0000 Product: 0000)",
+    index: 0,
+    connected: true,
+    timestamp: 0,
+    mapping: "standard",
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, function () { return Rest; }),
+    vibrationActuator: null
+  };
+
+  const Moved = function (Pad, Index) {
+    return {
+      id: Pad.id,
+      index: Index,
+      connected: Pad.connected,
+      timestamp: Pad.timestamp,
+      mapping: Pad.mapping,
+      axes: Pad.axes,
+      buttons: Pad.buttons,
+      vibrationActuator: Pad.vibrationActuator || null
+    };
+  };
+
+  const B = function (Pad, I) {
+    return Pad.buttons[I] || Rest;
+  };
+
+  // Some browsers expose the two halves separately; Chrome usually pairs them
+  // itself as "Joy-Con L+R", which passes through untouched.
+  const Merge = function (L, R) {
+    return {
+      id: "Joy-Con L+R (STANDARD GAMEPAD Vendor: 057e Product: 200e)",
+      index: L.index,
+      connected: true,
+      timestamp: Math.max(L.timestamp, R.timestamp),
+      mapping: "standard",
+      axes: [L.axes[0] || 0, L.axes[1] || 0, R.axes[0] || 0, R.axes[1] || 0],
+      buttons: [
+        B(R, 0), B(R, 1), B(R, 2), B(R, 3),
+        B(L, 4), B(R, 5), B(L, 6), B(R, 7),
+        B(L, 8), B(R, 9), B(L, 10), B(R, 11),
+        B(L, 12), B(L, 13), B(L, 14), B(L, 15),
+        B(R, 16)
+      ],
+      vibrationActuator: L.vibrationActuator || R.vibrationActuator || null
+    };
+  };
+
+  const Real = function () {
+    const Pads = Array.from(Original()).filter(Boolean);
+    const L = Pads.find(function (P) { return LeftID.test(P.id); });
+    const R = Pads.find(function (P) { return RightID.test(P.id); });
+    if (!L || !R) return Pads;
+    return Pads.filter(function (P) { return P !== L && P !== R; }).concat([Merge(L, R)]);
+  };
+
+  // Virtual slot of a real pad is its own index plus one; slot 0 is the idle pad.
+  const Slot = function (Pad) {
+    return Real().some(function (P) { return P.index === Pad.index; }) ? Pad.index + 1 : -1;
+  };
+
+  const Last = {};
+  const Trace = function (Pad, Index) {
+    const Down = [];
+    Pad.buttons.forEach(function (Button, I) { if (Button.pressed) Down.push(I); });
+    const Key = Down.join(",");
+    if (Last[Index] === Key) return;
+    Last[Index] = Key;
+  };
+
+  navigator.getGamepads = function () {
+    const Pads = Real();
+    if (!Pads.length) return [];
+    const Out = [Idle];
+    Pads.forEach(function (Pad) {
+      Out[Pad.index + 1] = Moved(Pad, Pad.index + 1);
+      Trace(Pad, Pad.index + 1);
+    });
+    for (let I = 0; I < Out.length; I++) if (!Out[I]) Out[I] = null;
+    return Out;
+  };
+
+  let IdleShown = false;
+  const Wrapped = new WeakMap();
+
+  const Wrap = function (Type, Handler) {
+    return function (Event) {
+      const Pad = Event.gamepad;
+      if (Type === "gamepadconnected") {
+        const Index = Slot(Pad);
+        if (Index < 0) return;
+        if (!IdleShown) {
+          IdleShown = true;
+          Handler.call(window, { type: Type, gamepad: Idle });
+        }
+        Handler.call(window, { type: Type, gamepad: navigator.getGamepads()[Index] });
+      } else {
+        Handler.call(window, { type: Type, gamepad: Moved(Pad, Pad.index + 1) });
+      }
+    };
+  };
+
+  window.addEventListener = function (Type, Handler, Options) {
+    if ((Type === "gamepadconnected" || Type === "gamepaddisconnected") && typeof Handler === "function") {
+      if (!Wrapped.has(Handler)) Wrapped.set(Handler, Wrap(Type, Handler));
+      return Listen(Type, Wrapped.get(Handler), Options);
+    }
+    return Listen(Type, Handler, Options);
+  };
+
+  window.removeEventListener = function (Type, Handler, Options) {
+    return Unlisten(Type, (Handler && Wrapped.get(Handler)) || Handler, Options);
+  };
+
+  Listen("gamepadconnected", function (Event) {
+    const Pad = Event.gamepad;
+  });
+})();
+</script>
+<script>
+const Config = {
+  Motion: {
+    Blank: 500,
+    Appear: 600,
+    Fade: 520,
+    Dim: 520,
+    Ramp: 200,
+    Dissolve: 700,
+    Pace: 2500
+  },
+  Product: "Stardew",
+  Shipped: "26.12.8",
+  Source: {
+    Repo: "chalantpowered/Stardew",
+    Branch: "main",
+    Manifest: "Latest.json",
+    Resolve: { Template: "https://api.github.com/repos/{Repo}/commits/{Ref}", Wait: 2500 },
+    Hosts: [
+      { Name: "Fastly", Template: "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
+      { Name: "Raw", Template: "https://raw.githubusercontent.com/{Repo}/{Ref}/{Path}", Bust: true },
+      { Name: "Jsdelivr", Template: "https://cdn.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
+      { Name: "Gcore", Template: "https://gcore.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false }
+    ],
+    Key: { kty: "EC", crv: "P-256", x: "yefO7EUkUjMpjh1C6wMb0zclFwRgCDBQOiRx-Yv1wiE", y: "9KcvbQdyTI_Y9W8PrUTzvU-KEMkKtMs8DkPu4Bpagek" }
+  },
+  Net: {
+    Rounds: 3,
+    Backoff: 800,
+    Check: 6000,
+    Connect: 10000,
+    Stall: 15000,
+    Parallel: 4,
+    Watchdog: 120000,
+    Limit: 33554432
+  },
+  // Online co-op through the owner's Firebase project (see Docs/Online.md). Both values are
+  // public identifiers, safe to ship; the database rules are what protect the rooms.
+  Online: {
+    ApiKey: "AIzaSyBO_hyayOsrB6w4RqEehFEXdl3LivMwKIU",
+    Database: "https://chalantzero-default-rtdb.firebaseio.com",
+    Auth: "https://",
+    Connect: 30000,
+    Beat: 20000,
+    // A host saving the day sends nothing until the save ends, so allow a slow save.
+    Silence: 300000,
+    Heartbeat: 60000
+  },
+  Phases: {
+    Check: [0, 0.04],
+    Download: [0.04, 0.8],
+    Start: [0.8, 0.84],
+    Extract: [0.84, 1]
+  },
+  Store: {
+    Database: "StardewLauncher",
+    Table: "Builds",
+    Release: "Current",
+    Saves: "stardew-saves"
+  },
+  Errors: {
+    Log: "StardewErrors",
+    Table: "StardewErrorCodes",
+    Keep: 50,
+    Codes: {
+      E1: "No network, and nothing is saved on this device yet.",
+      E2: "The release is not published: every source answered 404.",
+      E3: "The sources refused the request: blocked or rate-limited (403 or 429).",
+      E4: "The sources did not answer: timeouts, server errors or a network problem.",
+      E5: "A release manifest failed its signature check, so it was not trusted and nothing was opened.",
+      E6: "The release manifest is malformed or belongs to another product.",
+      E7: "A download was damaged: it did not match its signed checksum, so it was thrown away.",
+      E8: "No source delivered a release file.",
+      E9: "A saved file on this device is damaged, and nothing newer could be fetched.",
+      E10: "This browser is missing something the launcher needs. The log entry lists what.",
+      E11: "Unexpected launcher error. The log entry has the detail.",
+      E12: "The release downloaded and verified, but the game could not be started.",
+      E13: "The launcher stopped making progress and gave up waiting."
+    }
+  }
+};
+
+if (typeof module !== "undefined") module.exports = Config;
+</script>
+<script>
+const Motion = (function () {
+  const Gray = "#7a7a7a";
+
+  const Tune = function (Cover, Settings) {
+    Cover.style.setProperty("--Appear", Settings.Appear + "ms");
+    Cover.style.setProperty("--Blank", Settings.Blank + "ms");
+    Cover.style.setProperty("--Fade", Settings.Fade + "ms");
+    Cover.style.setProperty("--Dim", Settings.Dim + "ms");
+    Cover.style.setProperty("--Ramp", Settings.Ramp + "ms");
+    Cover.style.setProperty("--Dissolve", Settings.Dissolve + "ms");
+  };
+
+  const Swapper = function (Layers, Delay) {
+    let Front = -1;
+    let Out = -1;
+    let Wanted = "";
+    let Busy = false;
+    let Timer = 0;
+
+    const Settle = function () {
+      Busy = false;
+      Out = -1;
+      Layers.forEach(function (Layer, Index) {
+        if (Index !== Front) Layer.textContent = "";
+      });
+      if (Wanted !== Layers[Front].textContent) Begin(Wanted);
+    };
+
+    const Begin = function (Next) {
+      const Old = Front;
+      let Back = 0;
+      while (Back === Old || Back === Out) Back++;
+      Layers[Back].textContent = Next;
+      Layers[Back].style.opacity = "1";
+      if (Old >= 0) Layers[Old].style.opacity = "0";
+      Out = Old;
+      Front = Back;
+      Busy = true;
+      clearTimeout(Timer);
+      Timer = setTimeout(Settle, Delay());
+    };
+
+    return function (Next, Hard) {
+      Wanted = Next;
+      if (Front >= 0 && Layers[Front].textContent === Next) return;
+      if (Busy && !Hard) return;
+      Begin(Next);
+    };
+  };
+
+  const Meter = function (Fill) {
+    let Real = 0;
+    let Level = 0;
+    let Shown = 0;
+    let Last = 0;
+    let Frame = 0;
+    const Ease = function (Now) {
+      Frame = 0;
+      const Step = Last ? Math.min(100, Now - Last) : 16;
+      Last = Now;
+      Shown += (Level - Shown) * (1 - Math.exp(-Step / 160));
+      if (Math.abs(Level - Shown) < 0.00005) Shown = Level;
+      Fill.style.width = (Shown * 100).toFixed(4) + "%";
+      if (Shown !== Level) Frame = requestAnimationFrame(Ease);
+      else Last = 0;
+    };
+    const Push = function () {
+      if (typeof requestAnimationFrame !== "function") {
+        Shown = Level;
+        Fill.style.width = (Level * 100).toFixed(2) + "%";
+      } else if (!Frame) Frame = requestAnimationFrame(Ease);
+    };
+    return {
+      Real: function (Fraction) {
+        Real = Math.max(Real, Fraction);
+      },
+      Draw: function (Now, Zero, Total) {
+        Level = Math.max(Level, Math.min(Real, Math.min(1, Math.max(0, (Now - Zero) / Total))));
+        Push();
+      },
+      Finish: function () {
+        Real = 1;
+        Level = 1;
+        Push();
+      }
+    };
+  };
+
+  const Dim = function (Cover, Fill) {
+    Cover.classList.add("Failed");
+    Fill.style.background = Gray;
+  };
+
+  return { Tune: Tune, Swapper: Swapper, Meter: Meter, Dim: Dim };
+})();
+
+if (typeof module !== "undefined") module.exports = Motion;
+</script>
+<script>
+const Archive = (function () {
+  const Decoder = new TextDecoder("utf-8", { fatal: true });
+  const Block = 512;
+  const Sweep = 4194304;
+
+  const Text = function (Buffer, Offset, Length) {
+    let End = Offset;
+    while (End < Offset + Length && Buffer[End] !== 0) End++;
+    return Decoder.decode(Buffer.subarray(Offset, End));
+  };
+
+  const Octal = function (Buffer, Offset, Length, Field) {
+    const Value = Text(Buffer, Offset, Length).trim();
+    if (!/^[0-7]+$/.test(Value)) throw new Error("Invalid tar " + Field + ": " + JSON.stringify(Value));
+    const Parsed = Number.parseInt(Value, 8);
+    if (!Number.isSafeInteger(Parsed) || Parsed < 0) throw new Error("Tar " + Field + " is out of range");
+    return Parsed;
+  };
+
+  const Parse = async function (Source) {
+    const Entries = [];
+    const Seen = new Set();
+    const Total = Source.size;
+    let Position = 0;
+    let Ended = false;
+    while (Position + Block <= Total) {
+      const Header = new Uint8Array(await Source.slice(Position, Position + Block).arrayBuffer());
+      if (Header.every(function (Byte) { return Byte === 0; })) {
+        Ended = true;
+        break;
+      }
+      const Stored = Octal(Header, 148, 8, "checksum");
+      let Sum = 0;
+      for (let Index = 0; Index < Block; Index++) Sum += Index >= 148 && Index < 156 ? 32 : Header[Index];
+      if (Stored !== Sum) throw new Error("Tar checksum mismatch at byte " + Position);
+      const Name = Text(Header, 0, 100);
+      const Prefix = Text(Header, 345, 155);
+      const Full = Prefix ? Prefix + "/" + Name : Name;
+      const Size = Octal(Header, 124, 12, "size");
+      const Type = Header[156];
+      const IsFile = Type === 0 || Type === 48;
+      const IsFolder = Type === 53;
+      if (!IsFile && !IsFolder) throw new Error("Unsupported tar entry type " + Type + " for " + Full);
+      if (IsFolder && Size !== 0) throw new Error("Tar directory has data: " + Full);
+      if (IsFile && Full.endsWith("/")) throw new Error("Tar file has a directory path: " + Full);
+      const Path = Full.endsWith("/") ? Full.slice(0, -1) : Full;
+      const Segments = Path.split("/");
+      if (!Path || Path.startsWith("/") || Path.includes("\\") || Segments.some(function (Part) { return !Part || Part === "." || Part === ".."; })) {
+        throw new Error("Unsafe tar path: " + JSON.stringify(Full));
+      }
+      if (Seen.has(Path)) throw new Error("Duplicate tar path: " + JSON.stringify(Path));
+      Seen.add(Path);
+      const Start = Position + Block;
+      const End = Start + Size;
+      const Next = Start + Math.ceil(Size / Block) * Block;
+      if (!Number.isSafeInteger(Next) || End > Total || Next > Total) throw new Error("Truncated tar entry: " + Full);
+      Entries.push({ Path: Path, Folder: IsFolder, Start: Start, End: End });
+      Position = Next;
+    }
+    if (!Ended) throw new Error("Tar archive has no complete end marker");
+    for (let From = Position; From < Total; From += Sweep) {
+      const Tail = new Uint8Array(await Source.slice(From, Math.min(Total, From + Sweep)).arrayBuffer());
+      if (Tail.some(function (Byte) { return Byte !== 0; })) throw new Error("Tar archive contains data after its end marker");
+    }
+    return Entries;
+  };
+
+  const Extract = async function (Source, Prefix, Writer, Step) {
+    const Entries = await Parse(Source);
+    let Count = 0;
+    for (const Entry of Entries) {
+      const Target = Entry.Path.startsWith("__prefs__/") ? "/libsdl/saves/" + Entry.Path.slice(10) : Prefix + Entry.Path;
+      if (Entry.Folder) {
+        Writer.Folder(Target);
+      } else {
+        Writer.File(Target, new Uint8Array(await Source.slice(Entry.Start, Entry.End).arrayBuffer()));
+        Count++;
+      }
+      if (Step) await Step(Entry.End - Entry.Start);
+    }
+    return Count;
+  };
+
+  return { Parse: Parse, Extract: Extract };
+})();
+
+if (typeof module !== "undefined") module.exports = Archive;
+</script>
+<script>
+const Errors = (function () {
+  const Which = function (Problem) {
+    if (Problem.Code === "Offline") {
+      if (Problem.Why === "Signature") return "E5";
+      if (Problem.Why === "Format") return "E6";
+      if (Problem.Why === "Missing") return "E2";
+      if (Problem.Why === "Blocked") return "E3";
+      return navigator.onLine === false ? "E1" : "E4";
+    }
+    if (Problem.Code === "Corrupt") return "E9";
+    if (Problem.Code === "Integrity") return "E7";
+    if (Problem.Code === "Unreachable") return "E8";
+    return "E11";
+  };
+
+  const Describe = function (Problem) {
+    let Text = (Problem.Code ? Problem.Code + ": " : "") + (Problem.message || String(Problem));
+    if (Problem.Why) Text += " | why " + Problem.Why;
+    if (Problem.Causes && Problem.Causes.length) {
+      Text += " | " + Problem.Causes.map(function (Item) { return Item.Source + " " + Item.Code + (Item.Status ? " " + Item.Status : ""); }).join(", ");
+    }
+    return Text.slice(0, 600);
+  };
+
+  const Record = function (Code, Detail, Version) {
+    const Settings = Config.Errors;
+    try {
+      const Old = JSON.parse(localStorage.getItem(Settings.Log) || "[]");
+      Old.push({ At: new Date().toISOString(), Code: Code, Meaning: Settings.Codes[Code], Detail: Detail, Version: Version, Online: navigator.onLine });
+      localStorage.setItem(Settings.Log, JSON.stringify(Old.slice(-Settings.Keep)));
+      localStorage.setItem(Settings.Table, JSON.stringify(Settings.Codes));
+    } catch (Failure) {}
+  };
+
+  return { Which: Which, Describe: Describe, Record: Record };
+})();
+
+if (typeof module !== "undefined") module.exports = Errors;
+</script>
+<script>
+const Backend = (function () {
+  const Fault = class extends Error {
+    constructor(Code, Message) {
+      super(Message);
+      this.Code = Code;
+    }
+  };
+
+  const Quiet = function () {};
+
+  const Hex = function (Bytes) {
+    return Array.from(new Uint8Array(Bytes), function (Byte) {
+      return Byte.toString(16).padStart(2, "0");
+    }).join("");
+  };
+
+  const Decode = function (Text) {
+    const Binary = atob(Text);
+    const Bytes = new Uint8Array(Binary.length);
+    for (let Index = 0; Index < Binary.length; Index++) Bytes[Index] = Binary.charCodeAt(Index);
+    return Bytes;
+  };
+
+  const Parse = function (Text) {
+    const Match = /^(\d{2})\.(\d{2})\.(\d+)$/.exec(String(Text));
+    return Match ? [Number(Match[1]), Number(Match[2]), Number(Match[3])] : null;
+  };
+
+  const Compare = function (Left, Right) {
+    const A = Parse(Left);
+    const B = Parse(Right);
+    for (let Index = 0; Index < 3; Index++) {
+      if (A[Index] !== B[Index]) return A[Index] < B[Index] ? -1 : 1;
+    }
+    return 0;
+  };
+
+  const Malformed = function (What) {
+    return new Fault("Format", What + " is malformed");
+  };
+
+  const Rejected = function (Response) {
+    const Problem = new Fault("Status", "HTTP " + Response.status);
+    Problem.Status = Response.status;
+    return Problem;
+  };
+
+  const Classify = function (Causes) {
+    if (!Causes.length) return "Silent";
+    if (Causes.some(function (Item) { return Item.Code === "Signature"; })) return "Signature";
+    if (Causes.some(function (Item) { return Item.Code === "Format"; })) return "Format";
+    if (Causes.every(function (Item) { return Item.Code === "Status" && Item.Status === 404; })) return "Missing";
+    if (Causes.some(function (Item) { return Item.Code === "Status" && (Item.Status === 403 || Item.Status === 429); })) return "Blocked";
+    return "Silent";
+  };
+
+  const Safe = /^[A-Za-z0-9][A-Za-z0-9_.\/-]{0,200}$/;
+
+  const Vet = function (Manifest, Settings) {
+    const Valid =
+      Manifest &&
+      Manifest.Product === Settings.Product &&
+      Parse(Manifest.Version) !== null &&
+      Array.isArray(Manifest.Files) &&
+      Manifest.Files.length > 0 &&
+      Manifest.Files.length <= 2000 &&
+      Manifest.Groups !== null &&
+      typeof Manifest.Groups === "object" &&
+      !Array.isArray(Manifest.Groups);
+    if (!Valid) throw Malformed("The release manifest");
+    const Names = new Set();
+    for (const File of Manifest.Files) {
+      const Good =
+        File &&
+        typeof File.Name === "string" &&
+        Safe.test(File.Name) &&
+        File.Name.indexOf("..") === -1 &&
+        typeof File.Path === "string" &&
+        Safe.test(File.Path) &&
+        File.Path.indexOf("..") === -1 &&
+        Number.isInteger(File.Size) &&
+        File.Size > 0 &&
+        File.Size <= Settings.Net.Limit &&
+        typeof File.Sha256 === "string" &&
+        /^[0-9a-f]{64}$/.test(File.Sha256) &&
+        !Names.has(File.Name);
+      if (!Good) throw Malformed("A release file entry");
+      Names.add(File.Name);
+    }
+    for (const Group of Object.keys(Manifest.Groups)) {
+      const Parts = Manifest.Groups[Group];
+      const Good = Names.has(Group) === false && Array.isArray(Parts) && Parts.length > 0 && Parts.every(function (Part) { return Names.has(Part); });
+      if (!Good) throw Malformed("A release group");
+    }
+    return Manifest;
+  };
+
+  const Database = function (Settings) {
+    const Open = function () {
+      return new Promise(function (Resolve, Reject) {
+        const Opening = indexedDB.open(Settings.Store.Database, 1);
+        Opening.onupgradeneeded = function () {
+          Opening.result.createObjectStore(Settings.Store.Table);
+        };
+        Opening.onsuccess = function () {
+          Resolve(Opening.result);
+        };
+        Opening.onerror = function () {
+          Reject(Opening.error);
+        };
+      });
+    };
+
+    const Transact = async function (Mode, Work) {
+      const Handle = await Open();
+      return new Promise(function (Resolve, Reject) {
+        const Transaction = Handle.transaction(Settings.Store.Table, Mode);
+        const Result = Work(Transaction.objectStore(Settings.Store.Table));
+        Transaction.oncomplete = function () {
+          Handle.close();
+          Resolve(Result && Result.result);
+        };
+        Transaction.onerror = Transaction.onabort = function () {
+          Handle.close();
+          Reject(Transaction.error);
+        };
+      });
+    };
+
+    return {
+      Get: function (Name) {
+        return Transact("readonly", function (Store) {
+          return Store.get(Name);
+        });
+      },
+      Put: function (Name, Value) {
+        return Transact("readwrite", function (Store) {
+          return Store.put(Value, Name);
+        });
+      },
+      Keys: function () {
+        return Transact("readonly", function (Store) {
+          return Store.getAllKeys();
+        });
+      },
+      Delete: function (Name) {
+        return Transact("readwrite", function (Store) {
+          return Store.delete(Name);
+        });
+      },
+      Clear: function () {
+        return Transact("readwrite", function (Store) {
+          return Store.clear();
+        });
+      }
+    };
+  };
+
+  const Create = function (Options) {
+    const Settings = Options.Config;
+    const Fetch = Options.Fetch;
+    const Subtle = Options.Subtle;
+    const Store = Options.Store;
+    const Sleep = Options.Sleep;
+    const Now = Options.Now;
+    const Log = Options.Log || Quiet;
+    const Report = Options.Report || Quiet;
+    const Packed = Options.Baseline || function () { return null; };
+
+    let Busy = false;
+    let Target = "";
+    let Favored = 0;
+    let Pinned = "";
+
+    const Phase = function (Name, Share) {
+      const Span = Settings.Phases[Name];
+      const Clamped = Math.min(1, Math.max(0, Share));
+      Report({ Phase: Name, Fraction: Span[0] + (Span[1] - Span[0]) * Clamped, Version: Target, Updating: Busy });
+    };
+
+    const Locate = function (Source, Path, Bust) {
+      const Filled = Source.Template
+        .replace("{Repo}", function () { return Settings.Source.Repo; })
+        .replace("{Ref}", function () { return Pinned || Settings.Source.Branch; })
+        .replace("{Path}", function () { return Path; });
+      return Bust && Source.Bust ? Filled + "?t=" + Now() : Filled;
+    };
+
+    const Within = async function (Work, Limit, Controller) {
+      const Pending = Promise.resolve(Work);
+      Pending.catch(Quiet);
+      let Timer = null;
+      const Expired = new Promise(function (Resolve, Reject) {
+        Timer = setTimeout(function () {
+          Controller.abort();
+          Reject(new Fault("Timeout", "No answer in " + Limit + " ms"));
+        }, Limit);
+      });
+      try {
+        return await Promise.race([Pending, Expired]);
+      } finally {
+        clearTimeout(Timer);
+      }
+    };
+
+    const Backoff = function (Round) {
+      return Sleep(Settings.Net.Backoff * Math.pow(2, Round - 1));
+    };
+
+    const Digest = async function (Bytes) {
+      return Hex(await Subtle.digest("SHA-256", Bytes));
+    };
+
+    const Key = function (File) {
+      return "Sha256:" + File.Sha256;
+    };
+
+    const Read = async function (Text) {
+      const Envelope = JSON.parse(Text);
+      if (typeof Envelope.Manifest !== "string" || typeof Envelope.Signature !== "string") throw Malformed("The release manifest");
+      const Public = await Subtle.importKey("jwk", Settings.Source.Key, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      const Signed = await Subtle.verify(
+        { name: "ECDSA", hash: "SHA-256" },
+        Public,
+        Decode(Envelope.Signature),
+        new TextEncoder().encode(Envelope.Manifest)
+      );
+      if (!Signed) throw new Fault("Signature", "The release manifest signature is not valid");
+      return { Manifest: Vet(JSON.parse(Envelope.Manifest), Settings), Envelope: Text };
+    };
+
+    const Pin = async function () {
+      const Rule = Settings.Source.Resolve;
+      Pinned = "";
+      if (!Rule) return;
+      const Controller = new AbortController();
+      try {
+        const Address = Rule.Template
+          .replace("{Repo}", function () { return Settings.Source.Repo; })
+          .replace("{Ref}", function () { return Settings.Source.Branch; });
+        const Response = await Within(Fetch(Address, { cache: "no-store", signal: Controller.signal }), Rule.Wait, Controller);
+        if (!Response.ok) throw Rejected(Response);
+        const Body = await Within(Response.json(), Rule.Wait, Controller);
+        if (typeof Body.sha === "string" && /^[0-9a-f]{40}$/.test(Body.sha)) Pinned = Body.sha;
+        Log("pinned", Pinned);
+      } catch (Failure) {
+        Log("pin failed", Failure.message);
+      }
+    };
+
+    const Find = async function (Rounds) {
+      await Pin();
+      const Hosts = Settings.Source.Hosts;
+      const Grace = Settings.Net.Grace === undefined ? 1200 : Settings.Net.Grace;
+      const Causes = [];
+      for (let Round = 0; Round < Rounds; Round++) {
+        if (Round) await Backoff(Round);
+        Phase("Check", Round / Rounds);
+        const Answers = [];
+        let Settle = null;
+        const Done = new Promise(function (Resolve) { Settle = Resolve; });
+        let Open = Hosts.length;
+        let Timer = null;
+        const Close = function () {
+          Open--;
+          if (Open === 0) Settle();
+        };
+        Hosts.forEach(function (Source, Order) {
+          const Controller = new AbortController();
+          (async function () {
+            try {
+              const Response = await Within(
+                Fetch(Locate(Source, Settings.Source.Manifest, true), { cache: "no-store", signal: Controller.signal }),
+                Settings.Net.Check,
+                Controller
+              );
+              if (!Response.ok) throw Rejected(Response);
+              const Text = await Within(Response.text(), Settings.Net.Check, Controller);
+              const Found = await Read(Text);
+              Log("manifest", Source.Name, Found.Manifest.Version);
+              Answers.push({ Found: Found, Order: Order });
+              if (Timer === null) Timer = setTimeout(Settle, Grace);
+            } catch (Failure) {
+              Causes.push({ Source: Source.Name, Code: Failure.Code || "Network", Status: Failure.Status || 0, Message: Failure.message });
+              Log("manifest failed", Source.Name, Failure.Code || "", Failure.message);
+            }
+          })().then(Close, Close);
+        });
+        await Done;
+        clearTimeout(Timer);
+        if (Answers.length) {
+          Answers.sort(function (Left, Right) {
+            return Compare(Right.Found.Manifest.Version, Left.Found.Manifest.Version) || Left.Order - Right.Order;
+          });
+          return Answers[0].Found;
+        }
+      }
+      const Gone = new Fault("Unreachable", "No source answered with a valid manifest");
+      Gone.Causes = Causes;
+      throw Gone;
+    };
+
+    const Pull = async function (Source, File, Buffer, Count) {
+      const Controller = new AbortController();
+      const Response = await Within(Fetch(Locate(Source, File.Path, false), { cache: "no-store", signal: Controller.signal }), Settings.Net.Connect, Controller);
+      if (!Response.ok) throw Rejected(Response);
+      const Reader = Response.body.getReader();
+      let Offset = 0;
+      try {
+        for (;;) {
+          const Step = await Within(Reader.read(), Settings.Net.Stall, Controller);
+          if (Step.done) break;
+          if (Offset + Step.value.length > File.Size) {
+            Controller.abort();
+            throw new Fault("Oversized", "The download is larger than the manifest says");
+          }
+          Buffer.set(Step.value, Offset);
+          Offset += Step.value.length;
+          Count(Step.value.length);
+        }
+      } catch (Failure) {
+        Count(-Offset);
+        throw Failure;
+      }
+      if (Offset !== File.Size) {
+        Count(-Offset);
+        throw new Fault("Truncated", "The download ended early at " + Offset);
+      }
+    };
+
+    const Obtain = async function (File, Count) {
+      const Hosts = Settings.Source.Hosts;
+      const Budget = Settings.Net.Rounds * Hosts.length;
+      const Causes = [];
+      for (let Attempt = 0; Attempt < Budget; Attempt++) {
+        if (Attempt && Attempt % Hosts.length === 0) await Backoff(Attempt / Hosts.length);
+        const Index = (Favored + Attempt) % Hosts.length;
+        const Source = Hosts[Index];
+        const Buffer = new Uint8Array(File.Size);
+        try {
+          await Pull(Source, File, Buffer, Count);
+          if ((await Digest(Buffer)) !== File.Sha256) {
+            Count(-File.Size);
+            throw new Fault("Integrity", "The download does not match its signed checksum");
+          }
+          Favored = Index;
+          return Buffer;
+        } catch (Failure) {
+          Causes.push(Failure.Code || "Network");
+          Log("download failed", Source.Name, File.Name, Failure.Code || "", Failure.message);
+        }
+      }
+      const Code = Causes.every(function (Item) { return Item === "Integrity"; }) ? "Integrity" : "Unreachable";
+      throw new Fault(Code, "No source delivered " + File.Name);
+    };
+
+    const Prepare = async function (Needed, Held) {
+      const Total = Needed.reduce(function (Sum, File) { return Sum + File.Size; }, 0);
+      let Done = 0;
+      const Count = function (Delta) {
+        Done += Delta;
+        Phase("Download", Total ? Done / Total : 1);
+      };
+      let Next = 0;
+      let Broken = null;
+      const Worker = async function () {
+        while (!Broken && Next < Needed.length) {
+          const File = Needed[Next++];
+          try {
+            const Bytes = await Obtain(File, Count);
+            await Store.Put(Key(File), new Blob([Bytes]));
+            Held.add(Key(File));
+          } catch (Failure) {
+            Broken = Broken || Failure;
+          }
+        }
+      };
+      const Lanes = [];
+      for (let Lane = 0; Lane < Settings.Net.Parallel; Lane++) Lanes.push(Worker());
+      await Promise.all(Lanes);
+      if (Broken) throw Broken;
+      Phase("Download", 1);
+    };
+
+    const Lacking = function (Manifest, Held) {
+      const Seen = new Set();
+      return Manifest.Files.filter(function (File) {
+        if (Held.has(Key(File)) || Seen.has(File.Sha256)) return false;
+        Seen.add(File.Sha256);
+        return true;
+      });
+    };
+
+    const Recall = async function () {
+      try {
+        const Record = await Store.Get(Settings.Store.Release);
+        if (!Record || typeof Record.Envelope !== "string") return null;
+        return await Read(Record.Envelope);
+      } catch (Failure) {
+        Log("saved release unusable", Failure && Failure.message);
+        return null;
+      }
+    };
+
+    const Seed = async function () {
+      const Held = Packed();
+      if (!Held) return null;
+      try {
+        const Found = await Read(Held.Envelope);
+        try {
+          await Store.Put(Settings.Store.Release, { Envelope: Found.Envelope, At: Now() });
+        } catch (Failure) {
+          Log("could not save the shipped release", Failure && Failure.message);
+        }
+        Log("seeded", Found.Manifest.Version);
+        return Found;
+      } catch (Failure) {
+        Log("shipped release unusable", Failure && Failure.message);
+        return null;
+      }
+    };
+
+    // The release built into this launcher, without saving it.
+    const Shipped = async function () {
+      const Held = Packed();
+      if (!Held) return null;
+      try {
+        return await Read(Held.Envelope);
+      } catch (Failure) {
+        Log("shipped release unusable", Failure && Failure.message);
+        return null;
+      }
+    };
+
+    const Owned = async function () {
+      try {
+        return new Set(await Store.Keys());
+      } catch (Failure) {
+        Log("saved files unreadable", Failure && Failure.message);
+        return new Set();
+      }
+    };
+
+    const Handle = function (Found, Held, Origin) {
+      const Manifest = Found.Manifest;
+      const Index = new Map(Manifest.Files.map(function (File) { return [File.Name, File]; }));
+      return {
+        Version: Manifest.Version,
+        Manifest: Manifest,
+        Origin: Origin,
+        Has: function (Name) {
+          return Index.has(Name) || Object.prototype.hasOwnProperty.call(Manifest.Groups, Name);
+        },
+        Group: function (Name) {
+          return Manifest.Groups[Name] || null;
+        },
+        Open: async function (Name) {
+          const File = Index.get(Name);
+          if (!File) throw new Fault("Missing", Name + " is not in this release");
+          const Saved = await Store.Get(Key(File));
+          if (!Saved || Saved.size !== File.Size) throw new Fault("Corrupt", Name + " is missing from this device");
+          if ((await Digest(await Saved.arrayBuffer())) !== File.Sha256) throw new Fault("Corrupt", Name + " is damaged on this device");
+          return Saved;
+        },
+        Join: async function (Name, Type) {
+          const Parts = [];
+          for (const Part of Manifest.Groups[Name]) Parts.push(await this.Open(Part));
+          return new Blob(Parts, Type ? { type: Type } : undefined);
+        }
+      };
+    };
+
+    const Run = async function () {
+      let Saved = await Recall();
+      if (!Saved) Saved = await Seed();
+      Log("saved", Saved ? Saved.Manifest.Version : "none");
+      if (Saved) Target = Saved.Manifest.Version;
+      Phase("Check", 0);
+
+      let Found = null;
+      let Causes = [];
+      try {
+        Found = await Find(Saved ? 1 : Settings.Net.Rounds);
+      } catch (Failure) {
+        Causes = Failure.Causes || [];
+        Log("no manifest", Failure.message);
+      }
+      // A launcher carrying a newer release than the mirrors announce (or than this
+      // device holds) treats it as the update, so stale mirrors cannot hold it back.
+      const Bundled = Saved ? await Shipped() : null;
+      if (Bundled && Compare(Bundled.Manifest.Version, Saved.Manifest.Version) > 0 && (!Found || Compare(Bundled.Manifest.Version, Found.Manifest.Version) > 0)) {
+        Log("shipped release is newer", Bundled.Manifest.Version);
+        Found = Bundled;
+      }
+      if (Found && Saved && Compare(Found.Manifest.Version, Saved.Manifest.Version) < 0) {
+        Log("older manifest ignored", Found.Manifest.Version, "<", Saved.Manifest.Version);
+        Found = null;
+      }
+      const Choice = Found || Saved;
+      if (!Choice) {
+        const Nothing = new Fault("Offline", "Nothing to open");
+        Nothing.Causes = Causes;
+        Nothing.Why = Classify(Causes);
+        throw Nothing;
+      }
+
+      const Held = await Owned();
+      const Fresh = Boolean(Found) && (!Saved || Found.Envelope !== Saved.Envelope);
+      const Needed = Lacking(Choice.Manifest, Held);
+      if (!Found && Needed.length) {
+        const Nothing = new Fault("Offline", "Nothing to open");
+        Nothing.Causes = Causes;
+        Nothing.Why = Classify(Causes);
+        throw Nothing;
+      }
+      if (!Needed.length) {
+        if (Fresh) await Keep(Found);
+        Phase("Download", 1);
+        return Handle(Choice, Held, Fresh ? "Network" : Found ? "Cache" : "Offline");
+      }
+
+      Target = Choice.Manifest.Version;
+      Busy = Boolean(Saved) && Fresh && Lacking(Saved.Manifest, Held).length === 0;
+      try {
+        await Prepare(Needed, Held);
+      } catch (Failure) {
+        Log("release failed", Choice.Manifest.Version, Failure.Code || "", Failure.message);
+        Busy = false;
+        if (Saved && Fresh && Lacking(Saved.Manifest, Held).length === 0) {
+          Target = Saved.Manifest.Version;
+          return Handle(Saved, Held, "Fallback");
+        }
+        throw Failure;
+      }
+      Busy = false;
+      if (Fresh) await Keep(Found);
+      Target = Choice.Manifest.Version;
+      return Handle(Choice, Held, Fresh ? "Network" : "Cache");
+    };
+
+    const Keep = async function (Found) {
+      try {
+        await Store.Put(Settings.Store.Release, { Envelope: Found.Envelope, At: Now() });
+        Log("saved for offline", Found.Manifest.Version);
+      } catch (Failure) {
+        Log("could not save", Failure && Failure.message);
+      }
+    };
+
+    return { Run: Run, Find: Find };
+  };
+
+  return {
+    Create: Create,
+    Database: Database,
+    Fault: Fault,
+    Classify: Classify,
+    Vet: Vet,
+    Parse: Parse,
+    Compare: Compare,
+    Hex: Hex,
+    Decode: Decode
+  };
+})();
+
+if (typeof module !== "undefined") module.exports = Backend;
+</script>
+<script>
+const Saves = (function () {
+  let Handle = null;
+
+  const Base = function (Settings) {
+    if (!Handle) Handle = Backend.Database({ Store: { Database: Settings.Store.Saves, Table: "kv" } });
+    return Handle;
+  };
+
+  const Install = function (Settings) {
+    const Store = Base(Settings);
+    const Open = function (Name) {
+      return {
+        kind: "file",
+        name: Name,
+        getFile: async function () {
+          const Value = await Store.Get(Name);
+          return new Blob([Value || new Uint8Array(0)]);
+        },
+        createWritable: async function () {
+          const Parts = [];
+          return {
+            write: async function (Data) {
+              Parts.push(Data instanceof Uint8Array ? Data.slice() : new Uint8Array(Data));
+            },
+            close: async function () {
+              await Store.Put(Name, new Blob(Parts));
+            },
+            abort: async function () {
+              Parts.length = 0;
+            }
+          };
+        }
+      };
+    };
+    const Root = {
+      kind: "directory",
+      getFileHandle: async function (Name, Flags) {
+        if (!(Flags && Flags.create) && (await Store.Get(Name)) === undefined) throw new DOMException("Not found", "NotFoundError");
+        return Open(Name);
+      },
+      removeEntry: async function (Name) {
+        await Store.Delete(Name);
+      }
+    };
+    const Get = async function () {
+      return Root;
+    };
+    try {
+      Object.defineProperty(navigator.storage, "getDirectory", { value: Get, configurable: true, writable: true });
+    } catch (Failure) {
+      navigator.storage.getDirectory = Get;
+    }
+  };
+
+  const Read = async function (Settings, Name) {
+    const Value = await Base(Settings).Get(Name);
+    if (Value === undefined) return null;
+    return new Blob([Value]);
+  };
+
+  return { Install: Install, Read: Read };
+})();
+
+if (typeof module !== "undefined") module.exports = Saves;
+</script>
+<script>
+// Online co-op, relayed through the Firebase Realtime Database.
+// The host opens a room under a six-letter code; a farmhand types that code into the
+// co-op menu's address box. Each farmhand then has two lanes under the room,
+// joins/<uid>/up (farmhand to host) and joins/<uid>/down (host to farmhand). A sender
+// writes numbered frames into its lane; the receiver follows the lane over the REST event
+// stream, puts frames back in order, and deletes what it has read. Talks to Firebase over
+// its REST API, so the launcher needs no SDK.
+const Online = (function () {
+  const Settings = (typeof Config !== "undefined" && Config.Online) || {};
+  const Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  // A frame part is at most this many bytes before base64; a batch write at most this many parts.
+  const Chunk = 192 * 1024;
+  const Batch = 24;
+  const Store = "ArxOnlineIdentity";
+  let Link = null;
+
+  const Log = function () {
+    
+  };
+
+  const Ready = function () {
+    return Boolean(Link && Settings.ApiKey && Settings.Database);
+  };
+
+  // Anonymous Firebase sign-in, kept across visits so a player keeps one id.
+  const Auth = { Token: "", Uid: "", Expires: 0 };
+
+  const Account = async function () {
+    if (Auth.Token && Date.now() < Auth.Expires - 60000) return Auth;
+    const Base = Settings.Auth || "https://";
+    const Key = encodeURIComponent(Settings.ApiKey);
+    let Saved = "";
+    try { Saved = localStorage.getItem(Store) || ""; } catch (Failure) {}
+    let Reply = null;
+    if (Saved) {
+      const Answer = await fetch(Base + "securetoken.googleapis.com/v1/token?key=" + Key, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(Saved)
+      });
+      if (Answer.ok) {
+        const Body = await Answer.json();
+        Reply = { Token: Body.id_token, Refresh: Body.refresh_token, Uid: Body.user_id, Life: Body.expires_in };
+      }
+    }
+    if (!Reply) {
+      const Answer = await fetch(Base + "identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + Key, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnSecureToken: true })
+      });
+      if (!Answer.ok) throw new Error("Firebase sign-in failed (" + Answer.status + "). Is anonymous sign-in enabled?");
+      const Body = await Answer.json();
+      Reply = { Token: Body.idToken, Refresh: Body.refreshToken, Uid: Body.localId, Life: Body.expiresIn };
+    }
+    try { localStorage.setItem(Store, Reply.Refresh); } catch (Failure) {}
+    Auth.Token = Reply.Token;
+    Auth.Uid = Reply.Uid;
+    Auth.Expires = Date.now() + Number(Reply.Life || 3600) * 1000;
+    return Auth;
+  };
+
+  // Realtime Database REST. The database URL may carry query parameters (the emulator's ?ns=).
+  const Address = function (Path) {
+    const Base = new URL(Settings.Database);
+    const Made = new URL(Base.origin + "/" + Path + ".json");
+    Base.searchParams.forEach(function (Value, Name) { Made.searchParams.set(Name, Value); });
+    Made.searchParams.set("auth", Auth.Token);
+    return Made.toString();
+  };
+
+  const Request = async function (Method, Path, Value) {
+    await Account();
+    const Answer = await fetch(Address(Path), {
+      method: Method,
+      headers: Value === undefined ? {} : { "Content-Type": "application/json" },
+      body: Value === undefined ? undefined : JSON.stringify(Value)
+    });
+    if (!Answer.ok) throw new Error(Method + " " + Path + " failed (" + Answer.status + ")");
+    return Answer.json();
+  };
+
+  const Now = { ".sv": "timestamp" };
+
+  // Follows a database path over server-sent events. Each change arrives as Event(Parts, Value):
+  // Parts is the changed location below Path, Value its new content (null when deleted).
+  const Watch = function (Path, Event) {
+    let Stopped = false;
+    let Abort = null;
+    const Apply = function (Kind, Body) {
+      const Parts = String(Body.path || "/").split("/").filter(Boolean);
+      if (Kind === "put") return Event(Parts, Body.data);
+      for (const Name of Object.keys(Body.data || {})) Event(Parts.concat(Name.split("/").filter(Boolean)), Body.data[Name]);
+    };
+    const Run = async function () {
+      while (!Stopped) {
+        try {
+          await Account();
+          const Control = new AbortController();
+          Abort = Control;
+          const Answer = await fetch(Address(Path), { headers: { Accept: "text/event-stream" }, signal: Control.signal });
+          if (!Answer.ok || !Answer.body) throw new Error("watch " + Path + " failed (" + Answer.status + ")");
+          const Reader = Answer.body.pipeThrough(new TextDecoderStream()).getReader();
+          let Buffer = "";
+          for (;;) {
+            const Part = await Reader.read();
+            if (Part.done) break;
+            Buffer += Part.value;
+            let Split;
+            while ((Split = Buffer.indexOf("\n\n")) !== -1) {
+              const Block = Buffer.slice(0, Split);
+              Buffer = Buffer.slice(Split + 2);
+              let Kind = "";
+              let Data = "";
+              for (const Line of Block.split("\n")) {
+                if (Line.startsWith("event:")) Kind = Line.slice(6).trim();
+                else if (Line.startsWith("data:")) Data += Line.slice(5).trim();
+              }
+              if (Kind === "put" || Kind === "patch") {
+                try {
+                  Apply(Kind, JSON.parse(Data));
+                } catch (Failure) {
+                }
+              } else if (Kind === "auth_revoked") Auth.Expires = 0;
+              if (Kind === "auth_revoked" || Kind === "cancel") Control.abort();
+            }
+          }
+        } catch (Failure) {
+          if (Stopped) return;
+          if (!(Failure && Failure.name === "AbortError")) Log("watch", Path, "dropped:", Failure.message || Failure);
+        }
+        if (!Stopped) await new Promise(function (Resolve) { setTimeout(Resolve, 1500); });
+      }
+    };
+    Run();
+    return function () {
+      Stopped = true;
+      if (Abort) Abort.abort();
+    };
+  };
+
+  const Encode = function (Bytes) {
+    let Text = "";
+    for (let At = 0; At < Bytes.length; At += 32768) Text += String.fromCharCode.apply(null, Bytes.subarray(At, At + 32768));
+    return btoa(Text);
+  };
+
+  const Decode = function (Text) {
+    const Raw = atob(Text);
+    const Bytes = new Uint8Array(Raw.length);
+    for (let At = 0; At < Raw.length; At++) Bytes[At] = Raw.charCodeAt(At);
+    return Bytes;
+  };
+
+  // Lane keys are zero-padded sequence numbers, so they sort in sending order.
+  const Key = function (Number) {
+    return String(Number).padStart(12, "0");
+  };
+
+  // One relayed connection: on the host one per farmhand, on a farmhand the one to the host.
+  // Out and In name this side's lanes, Lane the farmhand's folder under the room.
+  const Peers = new Map();
+
+  const Peer = function (Name, Lane, Out, In) {
+    const Made = {
+      Name: Name,
+      Lane: Lane,
+      Out: Out,
+      In: In,
+      Open: false,
+      Sent: 0,
+      Next: 0,
+      Waiting: [],
+      Busy: false,
+      Pending: new Map(),
+      Parts: [],
+      Read: [],
+      Early: [],
+      Heard: Date.now(),
+      Timer: 0,
+      Beat: 0,
+      Sweep: 0,
+      Unwatch: null
+    };
+    Peers.set(Name, Made);
+    const Every = Settings.Beat || 20000;
+    let Last = Date.now();
+    Made.Beat = setInterval(function () {
+      const Moment = Date.now();
+      // Saving the day can freeze this page for a long while. Time spent frozen is not the
+      // other player's silence: their messages are still queued behind the freeze.
+      if (Moment - Last > Every * 2) Made.Heard = Moment;
+      Last = Moment;
+      if (Made.Open) Request("PATCH", Made.Lane, Made.Out === "up" ? { beatUp: Now } : { beatDown: Now }).catch(function () {});
+      if (Made.Open && Moment - Made.Heard > (Settings.Silence || 300000)) Drop(Made.Name, "The other player stopped answering.");
+    }, Every);
+    Made.Sweep = setInterval(function () { Clean(Made); }, 1000);
+    return Made;
+  };
+
+  const Notify = function (Name, Who, Value) {
+    if (!Link) return;
+    try {
+      if (Name === "open") Link.PeerOpen(Who);
+      else if (Name === "data") Link.PeerData(Who, Value);
+      else Link.PeerClose(Who, Value || "");
+    } catch (Failure) {
+    }
+  };
+
+  const Drop = function (Name, Reason, Quiet) {
+    const Entry = Peers.get(Name);
+    if (!Entry) return;
+    Peers.delete(Name);
+    clearTimeout(Entry.Timer);
+    clearInterval(Entry.Beat);
+    clearInterval(Entry.Sweep);
+    if (Entry.Unwatch) Entry.Unwatch();
+    if (Entry.Out === "up") Request("DELETE", Entry.Lane).catch(function () {});
+    else Request("PATCH", Entry.Lane, { closed: true }).catch(function () {});
+    if (!Quiet) Notify("close", Name, Reason);
+    Log(Name, "closed:", Reason);
+    Badge.Draw();
+  };
+
+  const Opened = function (Entry) {
+    if (Entry.Open) return;
+    Entry.Open = true;
+    clearTimeout(Entry.Timer);
+    Entry.Heard = Date.now();
+    Log(Entry.Name, "connected");
+    Notify("open", Entry.Name);
+    for (const Whole of Entry.Early.splice(0)) Notify("data", Entry.Name, Whole);
+    Badge.Draw();
+  };
+
+  // Writes queued parts, one batch in flight per peer, so they land in order.
+  const Flush = function (Entry) {
+    if (Entry.Busy || !Entry.Waiting.length || Peers.get(Entry.Name) !== Entry) return;
+    const Taken = Entry.Waiting.splice(0, Batch);
+    const Body = {};
+    for (const Item of Taken) Body[Item[0]] = Item[1];
+    Entry.Busy = true;
+    Request("PATCH", Entry.Lane + "/" + Entry.Out, Body).then(function () {
+      Entry.Busy = false;
+      Flush(Entry);
+    }, function (Failure) {
+      Entry.Busy = false;
+      Entry.Waiting = Taken.concat(Entry.Waiting);
+      Entry.Failures = (Entry.Failures || 0) + 1;
+      if (Entry.Failures > 5) return Drop(Entry.Name, "Sending failed: " + Failure.message);
+      setTimeout(function () { Flush(Entry); }, 500 * Entry.Failures);
+    });
+  };
+
+  // Frames go out as parts: "1" or "0" (more parts follow, or the last), then base64.
+  const Send = function (Name, Frame) {
+    const Entry = Peers.get(Name);
+    if (!Entry || !Entry.Open) return;
+    const Bytes = Frame instanceof Uint8Array ? Frame : Uint8Array.from(Frame);
+    for (let At = 0; At < Bytes.length; At += Chunk) {
+      const Last = At + Chunk >= Bytes.length;
+      Entry.Waiting.push([Key(Entry.Sent++), (Last ? "0" : "1") + Encode(Bytes.subarray(At, At + Chunk))]);
+    }
+    Flush(Entry);
+  };
+
+  // A part arrived on this side's inbound lane: deliver every frame that is now complete, in order.
+  const Arrive = function (Entry, Name, Value) {
+    if (typeof Value !== "string") return;
+    const Number = parseInt(Name, 10);
+    if (!(Number >= Entry.Next)) return;
+    Entry.Heard = Date.now();
+    Entry.Pending.set(Number, Value);
+    while (Entry.Pending.has(Entry.Next)) {
+      const Part = Entry.Pending.get(Entry.Next);
+      Entry.Pending.delete(Entry.Next);
+      Entry.Read.push(Key(Entry.Next));
+      Entry.Next++;
+      Entry.Parts.push(Decode(Part.slice(1)));
+      if (Part[0] === "1") continue;
+      let Size = 0;
+      for (const Piece of Entry.Parts) Size += Piece.length;
+      const Whole = new Uint8Array(Size);
+      let At = 0;
+      for (const Piece of Entry.Parts) {
+        Whole.set(Piece, At);
+        At += Piece.length;
+      }
+      Entry.Parts = [];
+      // Frames can outrun the open signal; hold them until the game knows the peer.
+      if (Entry.Open) Notify("data", Entry.Name, Whole);
+      else Entry.Early.push(Whole);
+    }
+  };
+
+  // Deletes the parts already read, in one write a second.
+  const Clean = function (Entry) {
+    if (!Entry.Read.length) return;
+    const Body = {};
+    for (const Name of Entry.Read.splice(0)) Body[Name] = null;
+    Request("PATCH", Entry.Lane + "/" + Entry.In, Body).catch(function () {});
+  };
+
+  // Hosting: one room at a time, under a fresh code. The host follows every farmhand's folder.
+  let Room = null;
+
+  const Code = function () {
+    const Random = crypto.getRandomValues(new Uint32Array(6));
+    return Array.from(Random, function (Value) { return Alphabet[Value % Alphabet.length]; }).join("");
+  };
+
+  // One change below rooms/<code>/joins, seen by the host.
+  const Hosted = function (Opened_, Parts, Value) {
+    if (!Parts.length) {
+      for (const Uid of Object.keys(Value || {})) Hosted(Opened_, [Uid], Value[Uid]);
+      if (Value === null) for (const Name of Array.from(Peers.keys())) if (Name !== "host") Drop(Name, "The farmhand left.");
+      return;
+    }
+    const Uid = Parts[0];
+    const Name = "fb-" + Uid;
+    if (Parts.length === 1) {
+      if (Value === null) return Drop(Name, "The farmhand left.");
+      if (Value.hello && !Value.closed) {
+        const Existing = Peers.get(Name);
+        if (!Existing || Existing.At !== Value.hello) {
+          if (Existing) Drop(Name, "Replaced by a new connection.");
+          const Entry = Peer(Name, "rooms/" + Opened_.Code + "/joins/" + Uid, "down", "up");
+          Entry.At = Value.hello;
+          Log("farmhand knocking:", Uid);
+          Opened(Entry);
+          Request("PATCH", Entry.Lane, { ok: Value.hello }).catch(function (Failure) {
+            Drop(Name, "Could not let the farmhand in: " + Failure.message);
+          });
+        }
+      }
+      const Entry = Peers.get(Name);
+      if (Entry) {
+        Entry.Heard = Date.now();
+        for (const Part of Object.keys(Value.up || {})) Arrive(Entry, Part, Value.up[Part]);
+      }
+      return;
+    }
+    const Entry = Peers.get(Name);
+    if (!Entry) {
+      if (Parts[1] === "hello" && Value) Request("GET", "rooms/" + Opened_.Code + "/joins/" + Uid).then(function (Whole) { if (Whole) Hosted(Opened_, [Uid], Whole); }, function () {});
+      return;
+    }
+    Entry.Heard = Date.now();
+    if (Parts[1] === "up") {
+      if (Parts.length === 2) for (const Part of Object.keys(Value || {})) Arrive(Entry, Part, Value[Part]);
+      else Arrive(Entry, Parts[2], Value);
+    } else if (Parts[1] === "hello" && Value && Value !== Entry.At) {
+      Request("GET", "rooms/" + Opened_.Code + "/joins/" + Uid).then(function (Whole) { if (Whole) Hosted(Opened_, [Uid], Whole); }, function () {});
+    }
+  };
+
+  const Host = async function (Farm) {
+    if (Room) Stop();
+    const Opened_ = { Code: "", Farm: Farm, Unwatch: null, Beat: 0 };
+    Room = Opened_;
+    try {
+      await Account();
+      for (let Try = 0; Try < 8 && !Opened_.Code; Try++) {
+        const Candidate = Code();
+        const Existing = await Request("GET", "rooms/" + Candidate + "/host");
+        if (Existing === null) Opened_.Code = Candidate;
+      }
+      if (!Opened_.Code) throw new Error("no free room code");
+      await Request("PUT", "rooms/" + Opened_.Code, { host: Auth.Uid, farm: Farm, made: Now, seen: Now, version: 2 });
+      if (Room !== Opened_) return void Request("DELETE", "rooms/" + Opened_.Code).catch(function () {});
+      Opened_.Beat = setInterval(function () {
+        Request("PATCH", "rooms/" + Opened_.Code, { seen: Now }).catch(function (Failure) { Log("heartbeat failed:", Failure.message); });
+      }, Settings.Heartbeat || 60000);
+      Opened_.Unwatch = Watch("rooms/" + Opened_.Code + "/joins", function (Parts, Value) { if (Room === Opened_) Hosted(Opened_, Parts, Value); });
+      Log("hosting", Farm, "as room", Opened_.Code);
+      Badge.Draw();
+    } catch (Failure) {
+      if (Room === Opened_) Room = null;
+      Badge.Fail("Online room failed: " + (Failure.message || Failure));
+    }
+  };
+
+  const Stop = function () {
+    const Closing = Room;
+    Room = null;
+    for (const Name of Array.from(Peers.keys())) if (Name !== "host") Drop(Name, "The room closed.", true);
+    if (Closing) {
+      clearInterval(Closing.Beat);
+      if (Closing.Unwatch) Closing.Unwatch();
+      if (Closing.Code) setTimeout(function () { Request("DELETE", "rooms/" + Closing.Code).catch(function () {}); }, 500);
+      Log("room", Closing.Code, "closed");
+    }
+    Badge.Draw();
+  };
+
+  // Joining: knock on the room, wait for the host to let this player in, then relay.
+  const Join = async function (Code) {
+    if (Peers.has("host")) Drop("host", "Replaced by a new connection.", true);
+    try {
+      await Account();
+      const Owner = await Request("GET", "rooms/" + Code + "/host");
+      if (!Owner) return Notify("close", "host", "No farm is open under the code " + Code + ".");
+      const Farm = await Request("GET", "rooms/" + Code + "/farm");
+      const Lane = "rooms/" + Code + "/joins/" + Auth.Uid;
+      const Entry = Peer("host", Lane, "up", "down");
+      const Hello = Date.now();
+      Entry.Timer = setTimeout(function () {
+        if (!Entry.Open) Drop("host", "The host did not answer. Is the farm still open?");
+      }, Settings.Connect || 30000);
+      await Request("DELETE", Lane).catch(function () {});
+      await Request("PUT", Lane, { hello: Hello });
+      if (Peers.get("host") !== Entry) return;
+      Log("knocking on", Farm || "a farm", "(" + Code + ")");
+      Entry.Unwatch = Watch(Lane, function (Parts, Value) {
+        if (Peers.get("host") !== Entry) return;
+        if (!Parts.length) {
+          if (Value === null) {
+            if (Entry.Open) Drop("host", "The host closed the farm.");
+            return;
+          }
+          if (Value.closed) return Drop("host", "The host closed the connection.");
+          if (Value.ok === Hello) Opened(Entry);
+          Entry.Heard = Date.now();
+          for (const Part of Object.keys(Value.down || {})) Arrive(Entry, Part, Value.down[Part]);
+          return;
+        }
+        Entry.Heard = Date.now();
+        if (Parts[0] === "ok" && Value === Hello) Opened(Entry);
+        else if (Parts[0] === "closed" && Value) Drop("host", "The host closed the connection.");
+        else if (Parts[0] === "down") {
+          if (Parts.length === 1) for (const Part of Object.keys(Value || {})) Arrive(Entry, Part, Value[Part]);
+          else Arrive(Entry, Parts[1], Value);
+        }
+      });
+    } catch (Failure) {
+      if (Peers.has("host")) Drop("host", "Could not join: " + (Failure.message || Failure));
+      else Notify("close", "host", "Could not join: " + (Failure.message || Failure));
+    }
+  };
+
+  // A small corner badge while hosting: the code to share, and who is connected.
+  const Badge = (function () {
+    let Node = null;
+    let Note = "";
+    const Make = function () {
+      if (Node || !document.body) return Node;
+      Node = document.createElement("div");
+      Node.id = "Online";
+      Node.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 14px;border-radius:10px;background:rgba(20,12,4,.78);color:#fbeed2;font:600 15px/1.3 system-ui,sans-serif;letter-spacing:.02em;display:none;cursor:pointer;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.35)";
+      Node.title = "Click to copy the code";
+      Node.addEventListener("click", function () {
+        if (Room && Room.Code && navigator.clipboard) navigator.clipboard.writeText(Room.Code).then(function () { Flash("Copied"); }, function () {});
+      });
+      document.body.appendChild(Node);
+      return Node;
+    };
+    const Flash = function (Text) {
+      Note = Text;
+      Draw();
+      setTimeout(function () { Note = ""; Draw(); }, 1500);
+    };
+    const Draw = function () {
+      if (!Make()) return;
+      if (!Room || !Room.Code) {
+        Node.style.display = "none";
+        return;
+      }
+      let Joined = 0;
+      for (const [Peer, Entry] of Peers) if (Peer !== "host" && Entry.Open) Joined++;
+      const Spaced = Room.Code.slice(0, 3) + " " + Room.Code.slice(3);
+      Node.textContent = "Online farm code: " + Spaced + (Joined ? " · " + Joined + " joined" : " · waiting for players") + (Note ? " · " + Note : "");
+      Node.style.display = "block";
+    };
+    const Fail = function (Text) {
+      if (!Make()) return;
+      Node.textContent = Text;
+      Node.style.display = "block";
+      setTimeout(Draw, 8000);
+    };
+    return { Draw: Draw, Fail: Fail };
+  })();
+
+  // The game's ArxNet assembly calls these through [JSImport("globalThis.ArxWire.*")].
+  globalThis.ArxWire = {
+    available: function () { return Ready(); },
+    host: function (Farm) { if (Ready()) Host(String(Farm || "")); },
+    join: function (Code) { if (Ready()) Join(String(Code)); },
+    send: Send,
+    close: function (Peer) { Drop(Peer, "Closed by the game.", true); },
+    stop: Stop
+  };
+
+  return {
+    // Runtime hands over the assembly's exports once ArxNet has loaded.
+    Attach: function (Exports) {
+      Link = Exports;
+      Log(Ready() ? "ready" : "off: Config.Online needs ApiKey and Database");
+    },
+    Ready: Ready
+  };
+})();
+</script>
+<script>
+const Runtime = (function () {
+  const Fake = "https://stardew.invalid/";
+  const Types = { Wasm: "application/wasm", Json: "application/json", Raw: "application/octet-stream" };
+
+  const Pause = function (Time) {
+    return new Promise(function (Resolve) { setTimeout(Resolve, Time); });
+  };
+
+  const Pages = async function (Release) {
+    const Urls = {};
+    for (const File of Release.Manifest.Files) {
+      if (!/^Framework\/[^/]+\.js$/.test(File.Name)) continue;
+      const Text = (await (await Release.Open(File.Name)).text()).replaceAll("import.meta.url", JSON.stringify(Fake + File.Name));
+      Urls[File.Name.slice(10)] = URL.createObjectURL(new Blob([Text], { type: "text/javascript" }));
+    }
+    return Urls;
+  };
+
+  const Create = async function (Options) {
+    const Release = Options.Release;
+    const Urls = await Pages(Release);
+    const Module = await import(Urls["dotnet.js"]);
+    const Last = function (Text) {
+      return String(Text).split("?")[0].split("/").pop();
+    };
+    return Module.dotnet
+      .withModuleConfig({ canvas: Options.Canvas })
+      .withEnvironmentVariable("MONO_SLEEP_ABORT_LIMIT", "99999")
+      .withRuntimeOptions([
+        "--jiterpreter-minimum-trace-hit-count=500",
+        "--jiterpreter-trace-monitoring-period=100",
+        "--jiterpreter-trace-monitoring-max-average-penalty=150",
+        "--jiterpreter-wasm-bytes-limit=" + 64 * 1024 * 1024,
+        "--jiterpreter-table-size=" + 32 * 1024
+      ])
+      .withResourceLoader(function (Type, Name, Uri) {
+        const Short = Urls[Name] ? Name : Last(Name || Uri);
+        const Entry = "Framework/" + Short;
+        if (Type === "dotnetjs") return Urls[Short];
+        if (Type === "manifest") {
+          return (async function () {
+            const Config = JSON.parse(await (await Release.Open("Framework/blazor.boot.json")).text());
+            Config.cacheBootResources = false;
+            return new Response(JSON.stringify(Config), { headers: { "Content-Type": Types.Json } });
+          })();
+        }
+        if (Type === "dotnetwasm" && Release.Group(Entry)) {
+          return Release.Join(Entry, Types.Wasm).then(function (Whole) {
+            return new Response(Whole, { headers: { "Content-Type": Types.Wasm } });
+          });
+        }
+        if (Release.Has(Entry) && !Release.Group(Entry)) {
+          return Release.Open(Entry).then(function (Whole) {
+            return new Response(Whole, { headers: { "Content-Type": Types.Raw } });
+          });
+        }
+      })
+      .create();
+  };
+
+  const Boot = async function (Options) {
+    const Release = Options.Release;
+    const Settings = Options.Config;
+    const Report = Options.Report;
+    const Phase = function (Name, Share) {
+      const Span = Settings.Phases[Name];
+      Report({ Phase: Name, Fraction: Span[0] + (Span[1] - Span[0]) * Math.min(1, Math.max(0, Share)) });
+    };
+
+    Phase("Start", 0);
+    const Engine = await Create(Options);
+    const Exports = await Engine.getAssemblyExports(Engine.getConfig().mainAssemblyName);
+    const Bridge = Exports.WasmBootstrap;
+    const Writer = {
+      Folder: function (Path) { Bridge.CreateContentDirectory(Path); },
+      File: function (Path, Bytes) { Bridge.WriteContentFile(Path, Bytes); }
+    };
+    Phase("Start", 0.5);
+    await Engine.runMain();
+    await Bridge.PreInit();
+    let Link = null;
+    if (Release.Has("Framework/ArxNet.dll")) {
+      try {
+        Link = (await Engine.getAssemblyExports("ArxNet")).ArxNet.Link;
+        Link.Install();
+        if (typeof Online !== "undefined") Online.Attach(Link);
+      } catch (Failure) {
+        Link = null;
+      }
+    } else {
+    }
+    Phase("Start", 1);
+
+    try {
+      const Saved = await Saves.Read(Settings, "Saves.tar");
+      if (Saved) {
+        Bridge.CreateContentDirectory("/libsdl/saves/Saves");
+        await Archive.Extract(Saved, "/libsdl/saves/Saves/", Writer);
+      }
+    } catch (Failure) {
+    }
+    try {
+      const Preferences = await Saves.Read(Settings, "DevicePreferences.tar");
+      if (Preferences) await Archive.Extract(Preferences, "/libsdl/saves/", Writer);
+    } catch (Failure) {
+    }
+
+    const Tars = ["Content.tar", "ContentAudio.tar"].filter(function (Name) { return Release.Group(Name); });
+    const Sizes = new Map(Release.Manifest.Files.map(function (File) { return [File.Name, File.Size]; }));
+    let Total = 0;
+    for (const Name of Tars) for (const Part of Release.Group(Name)) Total += Sizes.get(Part);
+    let Done = 0;
+    let Tick = 0;
+    const Step = async function (Bytes) {
+      Done += Bytes;
+      Phase("Extract", Total ? Done / Total : 1);
+      if (++Tick % 64 === 0) await Pause(0);
+    };
+    for (const Name of Tars) {
+      const Whole = await Release.Join(Name);
+      await Archive.Extract(Whole, "/libsdl/", Writer, Step);
+    }
+    Phase("Extract", 1);
+
+    const Measure = function () {
+      const Ratio = window.devicePixelRatio || 1;
+      return [Math.round(Options.Canvas.clientWidth * Ratio), Math.round(Options.Canvas.clientHeight * Ratio)];
+    };
+    const Size = Measure();
+    await Bridge.Init(Size[0] || 1280, Size[1] || 720);
+    new ResizeObserver(function () {
+      const Now = Measure();
+      if (Now[0] > 0 && Now[1] > 0) {
+        try {
+          Bridge.Resize(Now[0], Now[1]);
+        } catch (Failure) {}
+      }
+    }).observe(Options.Canvas);
+    try {
+      void navigator.keyboard?.lock().catch(function () {});
+    } catch (Failure) {}
+    document.addEventListener("keydown", function (Event) {
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(Event.code)) Event.preventDefault();
+    });
+    Options.Opened();
+    if (Link) {
+      // Ticks between frames once the game runs; one failure stops the link instead of repeating every frame.
+      const Tick = function () {
+        try {
+          Link.Tick();
+        } catch (Failure) {
+          return;
+        }
+        requestAnimationFrame(Tick);
+      };
+      requestAnimationFrame(Tick);
+    }
+    try {
+      await Bridge.MainLoop();
+    } catch (Failure) {
+      if (Failure !== "unwind" && (!Failure || Failure.message !== "unwind")) throw Failure;
+    }
+  };
+
+  return { Boot: Boot };
+})();
+
+if (typeof module !== "undefined") module.exports = Runtime;
+</script>
+<script>
+const Frontend = (function () {
+  const Pause = function (Time) {
+    return new Promise(function (Resolve) { setTimeout(Resolve, Time); });
+  };
+
+  const Missing = function () {
+    const Needs = [
+      ["indexedDB", typeof indexedDB !== "undefined"],
+      ["fetch", typeof fetch === "function"],
+      ["streams", typeof ReadableStream === "function"],
+      ["crypto", Boolean(window.crypto && window.crypto.subtle)],
+      ["TextDecoder", typeof TextDecoder === "function"],
+      ["WebAssembly", typeof WebAssembly === "object"]
+    ];
+    return Needs.filter(function (Need) { return !Need[1]; }).map(function (Need) { return Need[0]; });
+  };
+
+  const Baseline = function () {
+    const Shelf = document.getElementById("Baseline");
+    if (!Shelf) return null;
+    try {
+      return JSON.parse(Shelf.textContent);
+    } catch (Failure) {
+      return null;
+    }
+  };
+
+  const Start = async function () {
+    const Born = Date.now();
+    const Cover = document.getElementById("Cover");
+    const Fill = document.getElementById("Fill");
+    const Edition = document.getElementById("Edition");
+    const Canvas = document.getElementById("canvas");
+    let Version = "";
+    let Updating = false;
+    let Failed = null;
+    let Seen = false;
+    let Alive = Born;
+    let Opened = false;
+
+    const Meter = Motion.Meter(Fill);
+    const Swap = Motion.Swapper(Array.from(Edition.children), function () { return Config.Motion.Fade; });
+    Motion.Tune(Cover, Config.Motion);
+
+    const Words = function (Hard) {
+      Swap(Failed ? "Error " + Failed : Updating ? "(Updating)" : Version, Hard);
+    };
+
+    const Unveil = function () {
+      if (Seen) return;
+      Seen = true;
+      Cover.classList.add("Shown");
+      Words();
+    };
+
+    const Abort = function (Code, Detail) {
+      if (Failed) return;
+      Failed = Code;
+      clearInterval(Ticker);
+      Motion.Dim(Cover, Fill);
+      Cover.classList.remove("Out");
+      Cover.style.display = "";
+      if (!Seen) setTimeout(Unveil, Math.max(0, Born + Config.Motion.Blank - Date.now()));
+      Updating = false;
+      Words(true);
+      Errors.Record(Code, Detail, Version || Config.Shipped);
+    };
+
+    const Draw = function () {
+      const Now = Date.now();
+      if (!Failed && !Opened && Now - Alive > Config.Net.Watchdog) {
+        Abort("E13", "no progress for " + Config.Net.Watchdog + " ms");
+        return;
+      }
+      if (!Seen && Now - Born >= Config.Motion.Blank) Unveil();
+      Meter.Draw(Now, Born + Config.Motion.Blank, Config.Motion.Pace);
+    };
+
+    const Ticker = setInterval(Draw, 50);
+
+    const Report = function (Event) {
+      Alive = Date.now();
+      if (Failed) return;
+      if (Event.Version && (Event.Version !== Version || Event.Updating !== Updating)) {
+        Version = Event.Version;
+        Updating = Boolean(Event.Updating);
+        if (Seen) Words();
+      }
+      Meter.Real(Event.Fraction);
+    };
+
+    window.addEventListener("unhandledrejection", function (Event) {
+      if (!Opened) Abort("E11", Errors.Describe(Event.reason || {}));
+    });
+
+    const Absent = Missing();
+    if (Absent.length) {
+      return Abort("E10", "missing: " + Absent.join(", ") + (window.isSecureContext === false ? " | page is not a secure context" : ""));
+    }
+
+    navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(function () {});
+    Saves.Install(Config);
+
+    const Engine = Backend.Create({
+      Config: Config,
+      Fetch: fetch.bind(window),
+      Subtle: crypto.subtle,
+      Store: Backend.Database(Config),
+      Sleep: Pause,
+      Now: Date.now,
+      Baseline: Baseline,
+      Report: Report
+    });
+
+    let Release = null;
+    try {
+      Release = await Engine.Run();
+    } catch (Problem) {
+      return Abort(Errors.Which(Problem), Errors.Describe(Problem));
+    }
+    if (Failed) return;
+    Updating = false;
+    Version = Release.Version;
+    Words();
+
+    try {
+      await Runtime.Boot({
+        Config: Config,
+        Release: Release,
+        Canvas: Canvas,
+        Report: Report,
+        Opened: function () {
+          Opened = true;
+          clearInterval(Ticker);
+          Meter.Finish();
+          const Ready = Math.max(450, Born + Config.Motion.Blank + Config.Motion.Appear - Date.now());
+          setTimeout(function () {
+            Cover.classList.add("Leaving");
+            setTimeout(function () {
+              Cover.classList.add("Out");
+              setTimeout(function () { Cover.style.display = "none"; }, Config.Motion.Dissolve + 50);
+            }, Config.Motion.Fade + 80);
+          }, Ready);
+        }
+      });
+    } catch (Problem) {
+      Abort(Errors.Which(Problem) === "E11" ? "E12" : Errors.Which(Problem), Errors.Describe(Problem));
+    }
+  };
+
+  return { Start: Start };
+})();
+
+if (typeof module !== "undefined") module.exports = Frontend;
+</script>
+<script>Frontend.Start();</script>
+</body>
+</html>

@@ -14,9 +14,10 @@ const Config = {
     Repo: "chalantpowered/Stardew",
     Branch: "main",
     Manifest: "Latest.json",
+    Resolve: { Template: "https://api.github.com/repos/{Repo}/commits/{Ref}", Wait: 2500 },
     Hosts: [
-      { Name: "Raw", Template: "https://raw.githubusercontent.com/{Repo}/{Ref}/{Path}", Bust: true },
       { Name: "Fastly", Template: "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
+      { Name: "Raw", Template: "https://raw.githubusercontent.com/{Repo}/{Ref}/{Path}", Bust: true },
       { Name: "Jsdelivr", Template: "https://cdn.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
       { Name: "Gcore", Template: "https://gcore.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false }
     ],
