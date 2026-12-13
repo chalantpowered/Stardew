@@ -9,9 +9,11 @@
 <meta name="theme-color" content="#000000">
 <meta name="description" content="Stardew Valley launcher.">
 <style>
-#Cover { --Appear: 600ms; --Fade: 520ms; --Dim: 520ms; --Ramp: 200ms; --Dissolve: 700ms; }
-#Cover > * { opacity: 0; transition: opacity var(--Appear) ease; }
-#Cover.Shown > * { opacity: 1; }
+#Cover { --Blank: 500ms; --Appear: 600ms; --Fade: 520ms; --Dim: 520ms; --Ramp: 200ms; --Dissolve: 700ms; }
+#Cover > * { opacity: 0; animation: Rise var(--Appear) ease var(--Blank) forwards; }
+#Cover.Leaving > * { animation: Vanish var(--Fade) ease forwards; }
+@keyframes Rise { from { opacity: 0; } to { opacity: 1; } }
+@keyframes Vanish { from { opacity: 1; } to { opacity: 0; } }
 #Cover .Track i { transition: background-color var(--Dim) ease; }
 #Cover.Out { opacity: 0; transition: opacity var(--Dissolve) ease; pointer-events: none; }
 #Edition { display: inline-grid; vertical-align: top; }

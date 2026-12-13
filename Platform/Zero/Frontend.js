@@ -133,10 +133,14 @@ const Frontend = (function () {
           Opened = true;
           clearInterval(Ticker);
           Meter.Finish();
+          const Ready = Math.max(450, Born + Config.Motion.Blank + Config.Motion.Appear - Date.now());
           setTimeout(function () {
-            Cover.classList.add("Out");
-            setTimeout(function () { Cover.style.display = "none"; }, Config.Motion.Dissolve + 50);
-          }, 300);
+            Cover.classList.add("Leaving");
+            setTimeout(function () {
+              Cover.classList.add("Out");
+              setTimeout(function () { Cover.style.display = "none"; }, Config.Motion.Dissolve + 50);
+            }, Config.Motion.Fade + 80);
+          }, Ready);
         }
       });
     } catch (Problem) {

@@ -3,6 +3,7 @@ const Motion = (function () {
 
   const Tune = function (Cover, Settings) {
     Cover.style.setProperty("--Appear", Settings.Appear + "ms");
+    Cover.style.setProperty("--Blank", Settings.Blank + "ms");
     Cover.style.setProperty("--Fade", Settings.Fade + "ms");
     Cover.style.setProperty("--Dim", Settings.Dim + "ms");
     Cover.style.setProperty("--Ramp", Settings.Ramp + "ms");
