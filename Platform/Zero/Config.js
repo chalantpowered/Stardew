@@ -16,11 +16,11 @@ const Config = {
     Manifest: "Latest.json",
     Resolve: { Template: "https://api.github.com/repos/{Repo}/commits/{Ref}", Wait: 2500 },
     Hosts: [
-      { Name: "Fastly", Template: "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
-      { Name: "Raw", Template: "https://raw.githubusercontent.com/{Repo}/{Ref}/{Path}", Bust: true },
       { Name: "Jsdelivr", Template: "https://cdn.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
       { Name: "Gcore", Template: "https://gcore.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
       { Name: "Githack", Template: "https://rawcdn.githack.com/{Repo}/{Ref}/{Path}", Bust: false },
+      { Name: "Fastly", Template: "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
+      { Name: "Raw", Template: "https://raw.githubusercontent.com/{Repo}/{Ref}/{Path}", Bust: true },
       { Name: "Statically", Template: "https://cdn.statically.io/gh/{Repo}/{Ref}/{Path}", Bust: false }
     ],
     Key: { kty: "EC", crv: "P-256", x: "yefO7EUkUjMpjh1C6wMb0zclFwRgCDBQOiRx-Yv1wiE", y: "9KcvbQdyTI_Y9W8PrUTzvU-KEMkKtMs8DkPu4Bpagek" }
